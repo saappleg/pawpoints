@@ -177,6 +177,13 @@
         #service-area-map { height: 300px; border-radius: 1rem; position: relative; z-index: 0; isolation: isolate; }
         .trail-submission-modal { z-index: 2000; }
         .trail-submission-dialog { max-height: calc(100vh - 2rem); overflow-y: auto; margin: 1rem 0; }
+        .trail-editor { width: min(28rem, calc(100% - 2rem)); margin: auto; max-height: calc(100vh - 2rem); max-height: calc(100dvh - 2rem); }
+        .trail-editor::backdrop { background: rgb(0 0 0 / 75%); }
+        .trail-editor :is(button, input, textarea, select):focus-visible {
+            outline: 2px solid #047857;
+            outline-offset: 2px;
+        }
+        .dark .trail-editor :is(button, input, textarea, select):focus-visible { outline-color: #6ee7b7; }
         .app-modal { z-index: 2000; }
         /* Keep the account dropdown below the sticky header so its trigger always remains tappable. */
         .profile-modal { z-index: 1150; pointer-events: auto; }
@@ -1554,7 +1561,7 @@
                             <h2 class="font-extrabold text-2xl text-gray-900 dark:text-white mt-2">Local Dog Walking & Trail Guide 🐾</h2>
                             <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Discover favorite local walking spots shared by Steven and fellow local pet owners.</p>
                         </div>
-                        <button @click="showAddTrailModal = true" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-3 rounded-2xl text-xs transition shadow-md shrink-0">
+                        <button @click="showAddTrailModal = true" aria-haspopup="dialog" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-3 rounded-2xl text-xs transition shadow-md shrink-0">
                             + Submit a Trail
                         </button>
                     </div>
@@ -1605,23 +1612,25 @@
         </main>
 
         <!-- SUBMIT TRAIL MODAL -->
-        <template x-if="showAddTrailModal">
-        <div class="trail-submission-modal fixed inset-0 bg-black/75 flex items-center justify-center p-4">
-            <div @click.away="showAddTrailModal = false" class="trail-submission-dialog bg-white dark:bg-[#111827] max-w-md w-full p-6 md:p-8 rounded-3xl shadow-xl space-y-4 border dark:border-gray-800">
+        <dialog class="trail-editor bg-white dark:bg-[#111827] rounded-3xl shadow-xl border dark:border-gray-800"
+            aria-labelledby="trail-editor-title"
+            x-effect="if (showAddTrailModal && !$el.open) $el.showModal(); else if (!showAddTrailModal && $el.open) $el.close()"
+            @cancel.prevent="showAddTrailModal = false" @click.self="showAddTrailModal = false">
+            <div class="p-6 md:p-8 space-y-4">
                 <div class="flex justify-between items-center border-b dark:border-gray-800 pb-3">
-                    <h2 class="font-bold text-lg text-gray-900 dark:text-white">Submit a Walking Trail</h2>
-                    <button @click="showAddTrailModal = false" class="text-gray-400 hover:text-gray-600 text-sm font-bold bg-gray-100 dark:bg-gray-800 px-3 py-1 rounded-xl">✕</button>
+                    <h2 id="trail-editor-title" class="font-bold text-lg text-gray-900 dark:text-white">Submit a Walking Trail</h2>
+                    <button type="button" aria-label="Close trail submission" @click="showAddTrailModal = false" class="text-gray-400 hover:text-gray-600 text-sm font-bold bg-gray-100 dark:bg-gray-800 px-3 py-1 rounded-xl">✕</button>
                 </div>
 
                 <form @submit.prevent="submitNewTrail()" class="space-y-3 text-xs">
                     <div>
-                        <label class="block font-bold text-gray-700 dark:text-gray-300 mb-1">Trail or Park Name</label>
-                        <input type="text" x-model="newTrailForm.title" placeholder="e.g. Mount Airy Forest Trails" required class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 outline-none">
+                        <label for="trail-editor-name" class="block font-bold text-gray-700 dark:text-gray-300 mb-1">Trail or Park Name</label>
+                        <input type="text" id="trail-editor-name" autofocus x-model="newTrailForm.title" placeholder="e.g. Mount Airy Forest Trails" required class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 outline-none">
                     </div>
                     <div>
-                        <label class="block font-bold text-gray-700 dark:text-gray-300 mb-1">Trail address or city</label>
+                        <label for="trail-editor-address" class="block font-bold text-gray-700 dark:text-gray-300 mb-1">Trail address or city</label>
                         <div class="flex gap-2">
-                            <input type="text" x-model="newTrailForm.location" @input.debounce.1500ms="findTrailLocation()" @change="findTrailLocation()" placeholder="e.g. 2970 Westwood Northern Blvd, Cincinnati, OH" required class="min-w-0 flex-1 px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 outline-none">
+                            <input type="text" id="trail-editor-address" x-model="newTrailForm.location" @input.debounce.1500ms="findTrailLocation()" @change="findTrailLocation()" placeholder="e.g. 2970 Westwood Northern Blvd, Cincinnati, OH" required class="min-w-0 flex-1 px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 outline-none">
                             <button type="button" @click="findTrailLocation(true)" class="px-3 py-2 bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-100 font-bold rounded-lg whitespace-nowrap">Locate</button>
                         </div>
                         <p x-show="trailLocationStatus" x-text="trailLocationStatus" :class="newTrailForm.lat !== null ? 'text-emerald-700 dark:text-emerald-300' : 'text-gray-500 dark:text-gray-400'" class="text-[10px] mt-1 font-semibold" aria-live="polite"></p>
@@ -1635,12 +1644,12 @@
                         <p x-show="newTrailForm.lat !== null" x-cloak class="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">✓ Map location selected</p>
                     </div>
                     <div>
-                        <label class="block font-bold text-gray-700 dark:text-gray-300 mb-1">Description & Tips</label>
-                        <textarea x-model="newTrailForm.description" rows="3" placeholder="Shaded paths, great creeks, quiet on weekdays..." required class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 outline-none"></textarea>
+                        <label for="trail-editor-description" class="block font-bold text-gray-700 dark:text-gray-300 mb-1">Description & Tips</label>
+                        <textarea id="trail-editor-description" x-model="newTrailForm.description" rows="3" placeholder="Shaded paths, great creeks, quiet on weekdays..." required class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 outline-none"></textarea>
                     </div>
                     <div>
-                        <label class="block font-bold text-gray-700 dark:text-gray-300 mb-1">Pet access</label>
-                        <select x-model="newTrailForm.petFriendly" class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 outline-none">
+                        <label for="trail-editor-access" class="block font-bold text-gray-700 dark:text-gray-300 mb-1">Pet access</label>
+                        <select id="trail-editor-access" x-model="newTrailForm.petFriendly" class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 outline-none">
                             <option value="Dog friendly">Dog friendly</option>
                             <option value="Dogs welcome on leash">Dogs welcome on leash</option>
                             <option value="Off-leash area available">Off-leash area available</option>
@@ -1660,7 +1669,7 @@
                             <label class="flex items-center gap-2"><input type="checkbox" value="Benches" x-model="newTrailForm.amenities"> Benches</label>
                             <label class="flex items-center gap-2"><input type="checkbox" value="Fenced area" x-model="newTrailForm.amenities"> Fenced area</label>
                         </div>
-                        <input type="text" x-model="newTrailForm.otherAmenities" placeholder="Other amenity (optional)" class="w-full mt-3 px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 outline-none">
+                        <input type="text" aria-label="Other amenity (optional)" x-model="newTrailForm.otherAmenities" placeholder="Other amenity (optional)" class="w-full mt-3 px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 outline-none">
                     </fieldset>
                     <fieldset>
                         <legend class="block font-bold text-gray-700 dark:text-gray-300 mb-2">Safety notes</legend>
@@ -1670,7 +1679,7 @@
                             <label class="flex items-center gap-2"><input type="checkbox" value="Water hazard" x-model="newTrailForm.safety"> Water hazard</label>
                             <label class="flex items-center gap-2"><input type="checkbox" value="Seasonal mud" x-model="newTrailForm.safety"> Seasonal mud</label>
                         </div>
-                        <select x-model="newTrailForm.bestTime" class="w-full mt-3 px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 outline-none">
+                        <select aria-label="Best time to visit (optional)" x-model="newTrailForm.bestTime" class="w-full mt-3 px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 outline-none">
                             <option value="">Best time to visit (optional)</option>
                             <option>Early morning</option><option>Midday</option><option>Evening</option><option>Weekdays</option><option>Weekends</option>
                         </select>
@@ -1680,8 +1689,7 @@
                     </button>
                 </form>
             </div>
-        </div>
-        </template>
+        </dialog>
 
         <!-- TRAIL DISCUSSION MODAL -->
         <template x-if="showTrailCommentsModal">
