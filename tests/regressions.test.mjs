@@ -341,21 +341,28 @@ test('footer stays hidden until initial content is ready to prevent a startup ju
   assert.match(footer, /\bx-cloak\b/);
 });
 
-test('mobile chat launcher sits in the header and keeps its accessible toggle', async () => {
+test('site header scrolls away and chat launcher stays fixed at lower right', async () => {
   const html = await readFile(path.join(projectRoot, 'index.html'), 'utf8');
-  const headerActionsStart = html.indexOf('<div class="header-actions flex items-center gap-2">');
-  const mobileNavigationStart = html.indexOf('<div class="flex md:hidden border-t', headerActionsStart);
-  const headerActions = html.slice(headerActionsStart, mobileNavigationStart);
-  const chatToggle = html.match(/<button x-ref="chatToggle"[\s\S]*?aria-label="Toggle chat options"[^>]*>/);
+  const headerStart = html.indexOf('<header x-ref="siteHeader"');
+  const headerEnd = html.indexOf('</header>', headerStart);
+  const chatToggle = html.indexOf('<button x-ref="chatToggle"');
+  const header = html.slice(headerStart, headerEnd);
+  const chatStyles = html.match(/\.chat-widget-shell\s*\{[^}]*\}/)?.[0];
 
-  assert.ok(headerActionsStart >= 0, 'header actions must remain present');
-  assert.ok(mobileNavigationStart > headerActionsStart, 'mobile navigation must follow header actions');
-  assert.match(headerActions, /class="chat-widget-shell/);
-  assert.match(headerActions, /@click\.stop/);
-  assert.ok(chatToggle, 'chat toggle must remain present');
-  assert.match(chatToggle[0], /aria-label="Toggle chat options"/);
-  assert.match(chatToggle[0], /:aria-expanded="showChatWidget"/);
-  assert.match(html, /\.chat-widget-menu\s*\{\s*position:\s*absolute/);
+  assert.ok(headerStart >= 0, 'site header must remain present');
+  assert.ok(headerEnd > headerStart, 'site header must close');
+  assert.ok(chatToggle > headerEnd, 'chat launcher must sit outside the site header');
+  assert.doesNotMatch(header, /\bsticky\b/);
+  assert.match(html, /<div class="rainbow-top-bar"><\/div>/);
+  assert.match(html, /\.site-header\s*\{\s*position:\s*relative;/);
+  assert.match(html, /\.site-header-content\s*\{[^}]*flex-direction:\s*row/s);
+  assert.ok(chatStyles, 'chat widget positioning styles must remain present');
+  assert.match(chatStyles, /position:\s*fixed/);
+  assert.match(chatStyles, /right:\s*calc\(1rem \+ env\(safe-area-inset-right\)\)/);
+  assert.match(chatStyles, /bottom:\s*calc\(1rem \+ env\(safe-area-inset-bottom\)\)/);
+  assert.match(html, /aria-label="Toggle chat options" class="w-full h-full/);
+  assert.match(html, /:aria-expanded="showChatWidget"/);
+  assert.match(html, /\.chat-widget-menu\s*\{[\s\S]*?bottom:\s*calc\(100% \+ 0\.75rem\)/);
 });
 
 test('home logo link gets its accessible name from visible text', async () => {

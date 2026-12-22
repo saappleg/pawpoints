@@ -84,7 +84,7 @@
     <meta name="theme-color" content="#4f46e5">
 
     <!-- Compiled Local Tailwind CSS Output -->
-    <link rel="stylesheet" href="assets/styles.7e107677fe0d.min.css">
+    <link rel="stylesheet" href="assets/styles.3e0d382e1662.min.css">
 
     <!-- OneSignal uses a separate, narrow-scope worker so it does not conflict with this PWA's offline worker. -->
     <script>
@@ -200,7 +200,7 @@
         .trail-submission-modal { z-index: 2000; }
         .trail-submission-dialog { max-height: calc(100vh - 2rem); overflow-y: auto; margin: 1rem 0; }
         .app-modal { z-index: 2000; }
-        /* Keep the account dropdown below the sticky header so its trigger always remains tappable. */
+        /* Keep the account dropdown layered above page content when the header is visible. */
         .profile-modal { z-index: 1150; pointer-events: auto; }
         .profile-modal-dialog {
             pointer-events: auto;
@@ -294,17 +294,25 @@
             box-shadow: none !important;
         }
 
-        .chat-widget-shell { position: relative; z-index: 50; flex: 0 0 3rem; }
+        .chat-widget-shell {
+            position: fixed;
+            right: calc(1rem + env(safe-area-inset-right));
+            bottom: calc(1rem + env(safe-area-inset-bottom));
+            z-index: 50;
+        }
         .chat-widget-menu {
             position: absolute;
-            top: calc(100% + 4.25rem);
+            bottom: calc(100% + 0.75rem);
             right: 0;
             z-index: 1210;
             width: min(18rem, calc(100vw - 2rem));
+            max-height: min(70vh, 32rem);
+            max-height: min(70dvh, 32rem);
+            overflow-y: auto;
+            overscroll-behavior: contain;
         }
         @media (min-width: 768px) {
-            .chat-widget-shell { position: fixed; right: 1.5rem; bottom: 1.5rem; }
-            .chat-widget-menu { position: static; width: 18rem; }
+            .chat-widget-shell { right: 1.5rem; bottom: 1.5rem; }
         }
 
         .home-editorial-section {
@@ -409,7 +417,7 @@
 
         html {
             scroll-behavior: smooth;
-            scroll-padding-top: 100px;
+            scroll-padding-top: 1rem;
             color-scheme: light;
         }
 
@@ -436,12 +444,12 @@
             background: linear-gradient(90deg, #ef4444, #f97316, #eab308, #22c55e, #06b6d4, #3b82f6, #a855f7);
         }
 
-        header {
-            position: sticky;
-            top: var(--top-bar-height);
+        .site-header {
+            position: relative;
             z-index: 1200;
         }
 
+        .mobile-book-short { display: none; }
         .header-actions { min-width: 0; }
         .install-prompt { margin: 0 auto 1.5rem; width: min(22rem, calc(100vw - 2rem)); }
 
@@ -472,32 +480,33 @@
             main :is(input, select, textarea, button) { -webkit-tap-highlight-color: transparent; }
             .site-header-content {
                 align-items: center;
-                flex-direction: column;
-                gap: 0.45rem;
-                padding-top: 0.55rem;
-                padding-bottom: 0.45rem;
+                flex-direction: row;
+                gap: 0.5rem;
+                padding: 0.375rem 0.75rem;
             }
-            .header-brand { justify-content: flex-start; min-width: 0; }
-            .header-brand > div:first-child { width: 2.5rem; height: 2.5rem; }
-            .header-brand-copy { min-width: 0; }
-            .header-brand-copy h1 { font-size: 1rem; }
-            .header-brand-copy p { font-size: 0.65rem; }
+            .header-brand { flex: 1 1 auto; justify-content: flex-start; gap: 0.5rem; min-width: 0; }
+            .header-brand > div:first-child { width: 2rem; height: 2rem; }
+            .header-brand-copy { min-width: 0; overflow: hidden; }
+            .header-brand-copy h1 { overflow: hidden; font-size: 0.8125rem; text-overflow: ellipsis; white-space: nowrap; }
+            .header-brand-copy p,
+            .mobile-hidden-label,
+            .mobile-book-full { display: none; }
+            .mobile-book-short { display: inline; }
             .header-actions {
-                width: 100%;
+                flex: 0 0 auto;
+                width: auto;
                 justify-content: flex-end;
                 flex-wrap: nowrap;
-                gap: 0.375rem;
+                gap: 0.25rem;
             }
             .header-actions > *, .header-actions .profile-actions > * { margin-left: 0 !important; }
             .header-actions .profile-actions { gap: 0.375rem; }
             .header-actions > a,
             .header-actions button {
                 min-height: 2.75rem;
+                min-width: 2.75rem;
                 justify-content: center;
-                padding-top: 0.45rem;
-                padding-bottom: 0.45rem;
-                padding-left: 0.65rem;
-                padding-right: 0.65rem;
+                padding: 0.375rem 0.5rem;
             }
             .profile-modal-dialog {
                 right: 0.75rem;
@@ -572,8 +581,8 @@
     <!-- MAIN APP CONTENT (HIDDEN WHILE PRINTING) -->
     <div x-show="printMode === ''" class="flex flex-col min-h-screen w-full">
         
-        <div class="rainbow-top-bar sticky top-0 z-40"></div>
-        <header x-ref="siteHeader" class="bg-white dark:bg-gray-800 shadow-sm border-b border-gray-200 dark:border-gray-700">
+        <div class="rainbow-top-bar"></div>
+        <header x-ref="siteHeader" class="site-header bg-white dark:bg-gray-800 shadow-sm border-b border-gray-200 dark:border-gray-700">
             <div class="site-header-content max-w-5xl mx-auto px-4 py-3 flex justify-between items-center">
                 <a href="/" @click.prevent="currentView = 'home'" class="header-brand flex items-center space-x-3 text-left no-underline">
                     <div class="h-12 w-12 shrink-0 transition-transform hover:scale-105">
@@ -601,7 +610,8 @@
                 <div class="header-actions flex items-center gap-2">
                     <a href="https://www.personalwalkies.com/company/gvyNdU6CsuV02d5LPZa1" @click="trackEvent('walkies_booking_click', { placement: 'header' })" aria-label="Book Service" target="_blank" rel="noopener noreferrer" class="text-xs bg-brand-600 text-white hover:bg-brand-700 font-bold px-3 py-2 rounded-lg transition shadow-sm flex items-center gap-1.5">
                         <span>🐕</span>
-                        <span>Book Service</span>
+                        <span class="mobile-book-full">Book Service</span>
+                        <span class="mobile-book-short">Book</span>
                     </a>
 
                     <template x-if="user">
@@ -610,74 +620,19 @@
                                 <span class="h-5 w-5 shrink-0 overflow-hidden rounded-full bg-brand-600 text-white flex items-center justify-center text-[10px]" aria-hidden="true">
                                     <img x-show="(userData.photoUrl || user?.photoURL) && !profilePhotoFailed" :src="userData.photoUrl || user?.photoURL" alt="" class="h-full w-full object-cover" @error="profilePhotoFailed = true" @load="profilePhotoFailed = false">
                                     <span x-show="!(userData.photoUrl || user?.photoURL) || profilePhotoFailed">👤</span>
-                                </span><span>Profile</span>
+                                </span><span class="mobile-hidden-label">Profile</span>
                             </button>
                         </div>
                     </template>
                     <template x-if="!user">
                         <button @click="currentView = 'loyalty'; authMode = 'login'; authError = ''; authSuccess = ''" aria-label="Profile: sign in or create a client account" class="text-xs bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 px-3 py-2 rounded-lg font-bold transition flex items-center gap-1">
-                            <span aria-hidden="true">👤</span><span>Profile</span>
+                            <span aria-hidden="true">👤</span><span class="mobile-hidden-label">Profile</span>
                         </button>
                     </template>
-                    <div class="chat-widget-shell flex flex-col items-end space-y-3" @click.stop @keydown.escape.window="if (showChatWidget) { showChatWidget = false; $nextTick(() => $refs.chatToggle.focus()) }">
-                        <nav
-                            x-show="showChatWidget"
-                            aria-label="Chat options"
-                            x-transition:enter="transition ease-out duration-200"
-                            x-transition:enter-start="opacity-0 scale-95 transform translate-y-2"
-                            x-transition:enter-end="opacity-100 scale-100 transform translate-y-0"
-                            x-transition:leave="transition ease-in duration-150"
-                            x-transition:leave-start="opacity-100 scale-100 transform translate-y-0"
-                            x-transition:leave-end="opacity-0 scale-95 transform translate-y-2"
-                            x-cloak
-                            @click.away="showChatWidget = false"
-                            class="chat-widget-menu bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-3xl shadow-2xl p-4 space-y-3">
 
-                            <div class="flex items-center justify-between border-b dark:border-gray-700 pb-2">
-                                <div>
-                                    <h2 class="font-bold text-sm text-gray-900 dark:text-white">Chat with Steven 💬</h2>
-                                    <p class="text-[10px] text-gray-500 dark:text-gray-400">Choose your preferred channel</p>
-                                </div>
-                                <button @click="showChatWidget = false; $refs.chatToggle.focus()" aria-label="Close chat menu" class="min-h-11 min-w-11 text-gray-400 hover:text-gray-600 text-xs font-bold">✕</button>
-                            </div>
-
-                            <ul class="space-y-2">
-                                <li>
-                                    <a x-ref="chatFirstLink" href="https://m.me/petcarebysteven" target="_blank" rel="noopener noreferrer" class="w-full flex items-center gap-3 p-2.5 rounded-2xl bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-blue-900 dark:text-blue-100 border border-blue-200 dark:border-blue-800 transition text-xs font-bold">
-                                        <svg class="w-5 h-5 fill-current text-blue-600" viewBox="0 0 24 24" aria-hidden="true">
-                                            <path d="M12 2C6.477 2 2 6.145 2 11.258c0 2.91 1.45 5.515 3.717 7.185V22l3.391-1.862c.928.257 1.91.396 2.892.396 5.523 0 10-4.145 10-9.258C22 6.145 17.523 2 12 2zm1.066 12.434l-2.562-2.733-5.003 2.733 5.503-5.84 2.625 2.733 4.94-2.733-5.503 5.84z"/>
-                                        </svg>
-                                        <span>Facebook Messenger</span>
-                                    </a>
-                                </li>
-                                <li>
-                                    <a href="https://wa.me/15133025418?text=Hi%20Steven,%20I'd%20like%20to%20get%20more%20information%20about%20setting%20up%20a%20booking!" @click="trackEvent('whatsapp_click', { placement: 'chat_menu' })" target="_blank" rel="noopener noreferrer" class="w-full flex items-center gap-3 p-2.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-emerald-900 dark:text-emerald-100 border border-emerald-200 dark:border-emerald-800 transition text-xs font-bold">
-                                        <svg class="w-5 h-5 fill-current text-emerald-600" viewBox="0 0 24 24" aria-hidden="true">
-                                            <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/>
-                                        </svg>
-                                        <span>WhatsApp Chat</span>
-                                    </a>
-                                </li>
-                                <li>
-                                    <a href="mailto:support@petcarebysteven.me?subject=Pet%20Sitting%20Inquiry" class="w-full flex items-center gap-3 p-2.5 rounded-xl bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-200 border border-gray-200 dark:border-gray-600 transition text-xs font-bold">
-                                        <span class="text-base" aria-hidden="true">✉️</span>
-                                        <span>Send Email Message</span>
-                                    </a>
-                                </li>
-                            </ul>
-                        </nav>
-                        <div class="h-12 w-12 rounded-full overflow-hidden shadow-lg border-2 border-brand-500">
-                            <button x-ref="chatToggle" @click="showChatWidget = !showChatWidget; if (showChatWidget) $nextTick(() => $refs.chatFirstLink.focus())" :aria-expanded="showChatWidget" aria-label="Toggle chat options" class="w-full h-full bg-brand-600 hover:bg-brand-700 text-white flex items-center justify-center transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
-                                <svg x-show="!showChatWidget" class="w-6 h-6 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H5.2L4 17.2V4h16v12z"/>
-                                </svg>
-                                <span x-show="showChatWidget" class="text-lg font-bold" x-cloak>✕</span>
-                            </button>
-                        </div>
-                    </div>
                 </div>
             </div>
-            <div class="flex md:hidden border-t border-gray-100 dark:border-gray-700/50 bg-gray-50/80 dark:bg-gray-800/80 px-4 py-2 justify-around text-xs font-bold">
+            <div class="flex md:hidden border-t border-gray-100 dark:border-gray-700/50 bg-gray-50/80 dark:bg-gray-800/80 px-2 py-0 justify-around text-xs font-bold">
                 <button @click="currentView = 'home'" aria-label="Home" :aria-current="currentView === 'home' ? 'page' : null" :class="currentView === 'home' ? 'text-brand-600 dark:text-brand-400 underline underline-offset-4' : 'text-gray-500 dark:text-slate-300'" class="min-h-11 flex-1 px-2">
                     🏠 Home
                 </button>
@@ -689,6 +644,63 @@
                 </button>
             </div>
         </header>
+
+        <div class="chat-widget-shell flex flex-col items-end" @click.stop @keydown.escape.window="if (showChatWidget) { showChatWidget = false; $nextTick(() => $refs.chatToggle.focus()) }">
+            <nav
+                x-show="showChatWidget"
+                aria-label="Chat options"
+                x-transition:enter="transition ease-out duration-200"
+                x-transition:enter-start="opacity-0 scale-95 transform translate-y-2"
+                x-transition:enter-end="opacity-100 scale-100 transform translate-y-0"
+                x-transition:leave="transition ease-in duration-150"
+                x-transition:leave-start="opacity-100 scale-100 transform translate-y-0"
+                x-transition:leave-end="opacity-0 scale-95 transform translate-y-2"
+                x-cloak
+                @click.away="showChatWidget = false"
+                class="chat-widget-menu bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-3xl shadow-2xl p-4 space-y-3">
+
+                <div class="flex items-center justify-between border-b dark:border-gray-700 pb-2">
+                    <div>
+                        <h2 class="font-bold text-sm text-gray-900 dark:text-white">Chat with Steven 💬</h2>
+                        <p class="text-[10px] text-gray-500 dark:text-gray-400">Choose your preferred channel</p>
+                    </div>
+                    <button @click="showChatWidget = false; $refs.chatToggle.focus()" aria-label="Close chat menu" class="min-h-11 min-w-11 text-gray-400 hover:text-gray-600 text-xs font-bold">✕</button>
+                </div>
+
+                <ul class="space-y-2">
+                    <li>
+                        <a x-ref="chatFirstLink" href="https://m.me/petcarebysteven" target="_blank" rel="noopener noreferrer" class="w-full flex items-center gap-3 p-2.5 rounded-2xl bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-blue-900 dark:text-blue-100 border border-blue-200 dark:border-blue-800 transition text-xs font-bold">
+                            <svg class="w-5 h-5 fill-current text-blue-600" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M12 2C6.477 2 2 6.145 2 11.258c0 2.91 1.45 5.515 3.717 7.185V22l3.391-1.862c.928.257 1.91.396 2.892.396 5.523 0 10-4.145 10-9.258C22 6.145 17.523 2 12 2zm1.066 12.434l-2.562-2.733-5.003 2.733 5.503-5.84 2.625 2.733 4.94-2.733-5.503 5.84z"/>
+                            </svg>
+                            <span>Facebook Messenger</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="https://wa.me/15133025418?text=Hi%20Steven,%20I'd%20like%20to%20get%20more%20information%20about%20setting%20up%20a%20booking!" @click="trackEvent('whatsapp_click', { placement: 'chat_menu' })" target="_blank" rel="noopener noreferrer" class="w-full flex items-center gap-3 p-2.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-emerald-900 dark:text-emerald-100 border border-emerald-200 dark:border-emerald-800 transition text-xs font-bold">
+                            <svg class="w-5 h-5 fill-current text-emerald-600" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/>
+                            </svg>
+                            <span>WhatsApp Chat</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="mailto:support@petcarebysteven.me?subject=Pet%20Sitting%20Inquiry" class="w-full flex items-center gap-3 p-2.5 rounded-xl bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-200 border border-gray-200 dark:border-gray-600 transition text-xs font-bold">
+                            <span class="text-base" aria-hidden="true">✉️</span>
+                            <span>Send Email Message</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            <div class="h-12 w-12 rounded-full overflow-hidden shadow-lg border-2 border-brand-500">
+                <button x-ref="chatToggle" @click="showChatWidget = !showChatWidget; if (showChatWidget) $nextTick(() => $refs.chatFirstLink.focus())" :aria-expanded="showChatWidget" aria-label="Toggle chat options" class="w-full h-full bg-brand-600 hover:bg-brand-700 text-white flex items-center justify-center transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
+                    <svg x-show="!showChatWidget" class="w-6 h-6 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H5.2L4 17.2V4h16v12z"/>
+                    </svg>
+                    <span x-show="showChatWidget" class="text-lg font-bold" x-cloak>✕</span>
+                </button>
+            </div>
+        </div>
 
         <main class="flex flex-col flex-grow max-w-5xl w-full mx-auto p-4 md:p-6 pb-20 space-y-12">
             <div id="portal-loading" x-show="loading" class="text-center py-20">
