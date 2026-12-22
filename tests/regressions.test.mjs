@@ -332,6 +332,15 @@ test('PWA install prompt stays in page flow so it cannot cover mobile controls',
   assert.match(html, /\.install-prompt\s*\{\s*margin:\s*0 auto/);
 });
 
+test('footer stays hidden until initial content is ready to prevent a startup jump', async () => {
+  const html = await readFile(path.join(projectRoot, 'index.html'), 'utf8');
+  const footer = html.match(/<footer\b[^>]*>/)?.[0];
+
+  assert.ok(footer, 'site footer should remain present');
+  assert.match(footer, /x-show="!loading"/);
+  assert.match(footer, /\bx-cloak\b/);
+});
+
 test('mobile chat launcher sits in the header and keeps its accessible toggle', async () => {
   const html = await readFile(path.join(projectRoot, 'index.html'), 'utf8');
   const headerActionsStart = html.indexOf('<div class="header-actions flex items-center gap-2">');
