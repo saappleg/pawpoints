@@ -1033,15 +1033,15 @@
                     <div class="max-w-2xl mx-auto bg-gray-50 dark:bg-[#0d1117] border border-gray-200 dark:border-gray-800 p-6 md:p-8 rounded-3xl transition-colors space-y-6">
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
                             <div>
-                                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Service Type</label>
-                                <select x-model="quoteForm.type" aria-label="Select Service Type" class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-sm focus:ring-2 focus:ring-brand-500 outline-none transition-colors">
+                                <label for="quote-service-type" class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Service Type</label>
+                                <select id="quote-service-type" name="serviceType" x-model="quoteForm.type" aria-label="Service Type" class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-sm focus:ring-2 focus:ring-brand-500 outline-none transition-colors">
                                     <option value="Walk">Dog Walking</option>
                                     <option value="Drop-in">Drop-In Sitting</option>
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Duration</label>
-                                <select x-model.number="quoteForm.duration" aria-label="Select Visit Duration" class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-sm focus:ring-2 focus:ring-brand-500 outline-none transition-colors">
+                                <label for="quote-visit-duration" class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Duration</label>
+                                <select id="quote-visit-duration" name="visitDuration" x-model.number="quoteForm.duration" aria-label="Duration" class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-sm focus:ring-2 focus:ring-brand-500 outline-none transition-colors">
                                     <option value="15">15 Minutes</option>
                                     <option value="30">30 Minutes</option>
                                     <option value="60">60 Minutes</option>
@@ -1049,17 +1049,17 @@
                                 <p class="text-[10px] text-gray-500 dark:text-gray-400 mt-1">15 min: $18 · 30 min: $25 · 1 hour: $40</p>
                             </div>
                             <div>
-                                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Number of Pets</label>
+                                <label for="quote-pet-count" class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Number of Pets</label>
                                 <div class="flex items-center gap-4">
-                                    <input type="range" min="1" max="5" step="1" x-model.number="quoteForm.pets" aria-label="Select Number of Pets" class="flex-1 accent-brand-600">
+                                    <input id="quote-pet-count" name="petCount" type="range" min="1" max="5" step="1" x-model.number="quoteForm.pets" aria-label="Number of Pets" class="flex-1 accent-brand-600">
                                     <span class="font-bold text-lg text-brand-600 dark:text-brand-400 w-8 text-center" x-text="quoteForm.pets"></span>
                                 </div>
                                 <p class="text-[10px] text-gray-500 dark:text-gray-400 mt-1" x-text="`Additional pets: $${additionalPetFee} each`"></p>
                             </div>
                             <div>
-                                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Visits per Week</label>
+                                <label for="quote-visits-per-week" class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Visits per Week</label>
                                 <div class="flex items-center gap-4">
-                                    <input type="range" min="1" max="14" step="1" x-model.number="quoteForm.visits" aria-label="Select Visits per Week" class="flex-1 accent-brand-600">
+                                    <input id="quote-visits-per-week" name="visitsPerWeek" type="range" min="1" max="14" step="1" x-model.number="quoteForm.visits" aria-label="Visits per Week" class="flex-1 accent-brand-600">
                                     <span class="font-bold text-lg text-brand-600 dark:text-brand-400 w-8 text-center" x-text="quoteForm.visits"></span>
                                 </div>
                             </div>

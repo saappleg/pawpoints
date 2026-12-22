@@ -458,6 +458,20 @@ test('care-plan form exposes the matching browser length limits', async () => {
   assert.match(formMarkup, /x-model\.trim="carePlanForm\.details"[^>]*minlength="8"[^>]*maxlength="2000"/);
 });
 
+test('quote estimator controls have associated visible labels and stable field names', async () => {
+  const html = await readFile(path.join(projectRoot, 'index.html'), 'utf8');
+
+  for (const [id, name, label] of [
+    ['quote-service-type', 'serviceType', 'Service Type'],
+    ['quote-visit-duration', 'visitDuration', 'Duration'],
+    ['quote-pet-count', 'petCount', 'Number of Pets'],
+    ['quote-visits-per-week', 'visitsPerWeek', 'Visits per Week']
+  ]) {
+    assert.match(html, new RegExp(`<label\\s+for="${id}"[^>]*>${label}<\\/label>`));
+    assert.match(html, new RegExp(`<(?:select|input)\\b[^>]*\\bid="${id}"[^>]*\\bname="${name}"`));
+  }
+});
+
 test('care-plan requests reject values outside Firestore length boundaries before writing', async () => {
   let requestCount = 0;
   const { app, state } = await loadPawApp({
