@@ -365,6 +365,19 @@ test('site header scrolls away and chat launcher stays fixed at lower right', as
   assert.match(html, /\.chat-widget-menu\s*\{[\s\S]*?bottom:\s*calc\(100% \+ 0\.75rem\)/);
 });
 
+test('public Walkies booking links use direct booking and profile links stay distinct', async () => {
+  const index = await readFile(path.join(projectRoot, 'index.html'), 'utf8');
+  const servicePage = await readFile(path.join(projectRoot, 'cincinnati-dog-walking.html'), 'utf8');
+  const bookingUrl = 'https://journal.personalwalkies.com/p/gvyNdU6CsuV02d5LPZa1/book';
+  const profileUrl = 'https://www.personalwalkies.com/company/gvyNdU6CsuV02d5LPZa1';
+
+  assert.equal(index.split(`href="${bookingUrl}"`).length - 1, 3);
+  assert.equal(servicePage.split(`href="${bookingUrl}"`).length - 1, 1);
+  assert.match(index, new RegExp(`<a href="${profileUrl}"[^>]*>View Walkies Profile<\\/a>`));
+  assert.match(servicePage, new RegExp(`<a href="${profileUrl}"[^>]*>View Walkies Profile<\\/a>`));
+  assert.match(servicePage, /Book through Walkies/);
+});
+
 test('home logo link gets its accessible name from visible text', async () => {
   const html = await readFile(path.join(projectRoot, 'index.html'), 'utf8');
   const homeLink = html.match(/<a href="\/" @click\.prevent="currentView = 'home'"[\s\S]*?<\/a>/);
