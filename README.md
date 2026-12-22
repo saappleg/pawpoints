@@ -40,7 +40,8 @@ SEO, legal, and fallback pages (`404.html`, `offline.html`, `privacy.html`,
 
 ## Local development
 
-Requirements: Node.js 24.12 or newer and npm.
+Requirements: Node.js 24.12 or newer and npm. Use Node 26.5.1 when rebuilding
+the committed production assets so the generated bundle matches GitHub Actions.
 
 ```sh
 npm install
