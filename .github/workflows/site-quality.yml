@@ -22,7 +22,7 @@ jobs:
           node-version: 26.5.1
           cache: npm
       - name: Install locked dependencies
-        run: npm ci
+        run: npx --yes npm@11.17.0 ci
       - name: Run regression checks
         run: npm test
       - name: Check dependency advisories

@@ -5,7 +5,7 @@ const ASSETS_TO_CACHE = [
   '/index.html',
   OFFLINE_URL,
   '/assets/styles.088bb38d8497.min.css',
-  '/assets/app.9cf4315db19c.min.js',
+  '/assets/app.51d7df140410.min.js',
   '/manifest.json',
   '/android-chrome-192x192.png',
   '/android-chrome-512x512.png',

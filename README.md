@@ -40,11 +40,11 @@ SEO, legal, and fallback pages (`404.html`, `offline.html`, `privacy.html`,
 
 ## Local development
 
-Requirements: Node.js 24.12 or newer and npm. Use Node 26.5.1 when rebuilding
-the committed production assets so the generated bundle matches GitHub Actions.
+Requirements: Node.js 26.5.1 and npm 11.17.0 when rebuilding the committed
+production assets so generated bundles match GitHub Actions.
 
 ```sh
-npm install
+npx --yes npm@11.17.0 ci
 npm test
 npm run build
 python3 -m http.server 4173
@@ -128,7 +128,7 @@ application relies on the current OneSignal → app bundle → Alpine script ord
 
 Before publishing a significant change:
 
-1. Run `npm ci`, `npm test`, `npm audit --audit-level=moderate`, and `npm run build`. The build fingerprints CSS and JavaScript filenames and updates all root HTML pages and `sw.js` automatically.
+1. Run `npx --yes npm@11.17.0 ci`, `npm test`, `npm audit --audit-level=moderate`, and `npm run build`. The build fingerprints CSS and JavaScript filenames and updates all root HTML pages and `sw.js` automatically.
 2. Test home, PawPoints, trails, sign-in, admin, and notification flows.
 3. Verify `sw.js` contains the current generated asset names.
 4. Confirm the GitHub Pages deployment succeeds.
