@@ -14,11 +14,13 @@ const MAX_BODY_LENGTH = 240;
 const MAX_URL_LENGTH = 500;
 const MAX_IMAGE_URL_LENGTH = 1000;
 const MAX_CUSTOM_DATA_BYTES = 1800;
+const NOTIFICATION_CATEGORIES = ['booking', 'rewards', 'service', 'marketing'];
+const MARKETING_NOTIFICATION_TYPES = ['marketing', 'promotion', 'promotional_offer'];
 
 function corsHeaders() {
   return {
     'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
-    'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+    'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Firebase-AppCheck',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Vary': 'Origin'
   };
@@ -105,6 +107,80 @@ function jwtPart(value) {
   return JSON.parse(new TextDecoder().decode(base64UrlBytes(value)));
 }
 
+function base64UrlEncode(value) {
+  const bytes = typeof value === 'string' ? new TextEncoder().encode(value) : value;
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+}
+
+async function createOneSignalIdentityJwt(env, externalId) {
+  if (!env.ONESIGNAL_APP_ID || !env.ONESIGNAL_IDENTITY_VERIFICATION_SECRET_KEY) {
+    throw new Error('OneSignal identity verification is not configured.');
+  }
+  if (typeof externalId !== 'string' || !externalId || externalId.length > 128) {
+    throw new Error('A valid OneSignal user identity is required.');
+  }
+
+  const pem = env.ONESIGNAL_IDENTITY_VERIFICATION_SECRET_KEY.replace(/\\n/g, '\n');
+  const encodedKey = pem.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, '');
+  if (!encodedKey) throw new Error('The OneSignal identity verification key is invalid.');
+  const signingKey = await crypto.subtle.importKey(
+    'pkcs8', base64UrlBytes(encodedKey), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']
+  );
+  const expiresAt = Math.floor(Date.now() / 1000) + 15 * 60;
+  const header = base64UrlEncode(JSON.stringify({ alg: 'ES256', typ: 'JWT' }));
+  const payload = base64UrlEncode(JSON.stringify({
+    iss: env.ONESIGNAL_APP_ID,
+    exp: expiresAt,
+    identity: { external_id: externalId }
+  }));
+  const signingInput = `${header}.${payload}`;
+  const signature = await crypto.subtle.sign(
+    { name: 'ECDSA', hash: 'SHA-256' }, signingKey, new TextEncoder().encode(signingInput)
+  );
+  return { token: `${signingInput}.${base64UrlEncode(new Uint8Array(signature))}`, expiresAt };
+}
+
+async function issueOneSignalIdentityToken(request, env) {
+  const user = await firebaseUser(request);
+  const identity = await createOneSignalIdentityJwt(env, user.uid);
+  return json({ ok: true, token: identity.token, externalId: user.uid, expiresAt: identity.expiresAt });
+}
+
+async function getOneSignalUser(env, externalId) {
+  const identity = await createOneSignalIdentityJwt(env, externalId);
+  const url = `https://api.onesignal.com/apps/${encodeURIComponent(env.ONESIGNAL_APP_ID)}/users/by/external_id/${encodeURIComponent(externalId)}`;
+  let response = await fetch(url, {
+    headers: { Authorization: `Bearer ${identity.token}` }
+  });
+
+  // Before the dashboard Identity Verification switch is enabled, OneSignal
+  // authenticates this User endpoint with the App API key instead. Once enabled,
+  // the identity JWT succeeds and the fallback is never needed.
+  if (response.status === 401 && env.ONESIGNAL_APP_API_KEY) {
+    response = await fetch(url, {
+      headers: { Authorization: `Key ${env.ONESIGNAL_APP_API_KEY}` }
+    });
+  }
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error('Unable to verify OneSignal notification preferences.');
+  const user = await response.json();
+  if (user.identity?.external_id !== externalId) {
+    throw new Error('OneSignal returned a different user identity than requested.');
+  }
+  return user;
+}
+
+async function userAllowsCategory(env, externalId, category) {
+  const user = await getOneSignalUser(env, externalId);
+  if (!user) return false;
+  const key = `notify_${category}`;
+  const tags = user.properties?.tags || {};
+  if (category === 'marketing') return tags[key] === 'true';
+  return tags[key] === 'true' || !Object.hasOwn(tags, key);
+}
+
 async function firebaseUser(request) {
   const authorization = request.headers.get('Authorization') || '';
   const idToken = authorization.startsWith('Bearer ') ? authorization.slice(7) : '';
@@ -137,21 +213,49 @@ async function firebaseUser(request) {
     'RSASSA-PKCS1-v1_5', publicKey, base64UrlBytes(signaturePart), new TextEncoder().encode(`${headerPart}.${payloadPart}`)
   );
   if (!valid) throw new Error('Your sign-in token is invalid. Please sign in again.');
-  return { uid: payload.sub, email: typeof payload.email === 'string' ? payload.email.toLowerCase() : '' };
-}
-
-function isAdmin(user, env) {
-  const allowed = (env.ADMIN_EMAILS || '').split(',').map(email => email.trim().toLowerCase()).filter(Boolean);
-  return allowed.includes(user.email);
+  return {
+    uid: payload.sub,
+    email: typeof payload.email === 'string' ? payload.email.toLowerCase() : '',
+    emailVerified: payload.email_verified === true,
+    idToken,
+    appCheckToken: request.headers.get('X-Firebase-AppCheck') || ''
+  };
 }
 
 async function requireAdmin(request, env) {
   const user = await firebaseUser(request);
-  if (!isAdmin(user, env)) throw new Error('Admin access is required.');
+  if (!user.emailVerified) throw new Error('Admin access is required.');
+  const adminUrl = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/admins/${encodeURIComponent(user.uid)}`;
+  if (!user.appCheckToken) throw new Error('Unable to verify administrator access. Please reload and try again.');
+  let response;
+  try {
+    response = await fetch(adminUrl, {
+      headers: {
+        Authorization: `Bearer ${user.idToken}`,
+        'X-Firebase-AppCheck': user.appCheckToken
+      }
+    });
+  } catch {
+    throw new Error('Unable to verify administrator access. Please try again.');
+  }
+  if (response.status === 404) throw new Error('Admin access is required.');
+  if (!response.ok) throw new Error('Unable to verify administrator access. Please try again.');
+  const adminDocument = await response.json();
+  if (adminDocument.fields?.enabled?.booleanValue !== true) throw new Error('Admin access is required.');
   return user;
 }
 
-async function sendOneSignal(env, { title, body, url, externalIds, data = {}, options = {} }) {
+function validateNotificationCategory(value, notificationType) {
+  const category = cleanText(value, 40).toLowerCase();
+  if (!NOTIFICATION_CATEGORIES.includes(category)) throw new Error('Choose a valid notification category.');
+  const type = cleanText(notificationType, 40).toLowerCase();
+  if (MARKETING_NOTIFICATION_TYPES.includes(type) && category !== 'marketing') {
+    throw new Error('Choose the marketing category for promotional notification types.');
+  }
+  return category;
+}
+
+async function sendOneSignal(env, { title, body, url, externalIds, category = 'service', data = {}, options = {} }) {
   const payload = {
     app_id: env.ONESIGNAL_APP_ID,
     target_channel: 'push',
@@ -170,12 +274,27 @@ async function sendOneSignal(env, { title, body, url, externalIds, data = {}, op
   if (options.sendAfter) payload.send_after = options.sendAfter;
   payload.idempotency_key = crypto.randomUUID();
 
+  if (!['booking', 'rewards', 'service', 'marketing'].includes(category)) {
+    throw new Error('Choose a valid notification category.');
+  }
   if (externalIds?.length) {
+    if (env.ONESIGNAL_IDENTITY_VERIFICATION_ENFORCED !== 'true') {
+      throw new Error('Targeted notifications are disabled until OneSignal identity verification is enabled.');
+    }
+    if (externalIds.length !== 1 || typeof externalIds[0] !== 'string' || !externalIds[0]) {
+      throw new Error('Choose one valid client for a targeted notification.');
+    }
+    if (!await userAllowsCategory(env, externalIds[0], category)) {
+      return { id: null, recipients: 0, noRecipients: true };
+    }
     payload.include_aliases = { external_id: externalIds };
   } else {
-    // This app's current OneSignal default segment is "Total Subscriptions".
-    // OneSignal still excludes opted-out subscriptions when delivering push.
-    payload.included_segments = [env.ONESIGNAL_BROADCAST_SEGMENT || 'Total Subscriptions'];
+    const preferenceKey = `notify_${category}`;
+    const categoryEnabled = { field: 'tag', key: preferenceKey, relation: '=', value: 'true' };
+    const categoryUnspecified = { field: 'tag', key: preferenceKey, relation: 'not_exists' };
+    payload.filters = category === 'marketing'
+      ? [categoryEnabled]
+      : [categoryEnabled, { operator: 'OR' }, categoryUnspecified];
   }
 
   const response = await fetch('https://api.onesignal.com/notifications?c=push', {
@@ -243,14 +362,18 @@ async function sendImmediate(request, env) {
   const body = await readJson(request);
   const message = notificationFields(body);
   const options = notificationOptions(body);
-  const audience = body.audience === 'client' ? 'client' : 'all';
+  if (body.audience !== 'client' && body.audience !== 'all') throw new Error('Choose a notification audience.');
+  const audience = body.audience;
   const clientUid = cleanText(body.clientUid, 128);
   if (audience === 'client' && !clientUid) throw new Error('Choose a client.');
+  const notificationType = cleanText(body.notificationType, 40) || 'admin_message';
+  const category = validateNotificationCategory(body.category, notificationType);
 
   const result = await sendOneSignal(env, {
     ...message,
     externalIds: audience === 'client' ? [clientUid] : undefined,
-    data: { ...cleanCustomData(body.customData), type: cleanText(body.notificationType, 40) || 'admin_message' },
+    category,
+    data: { ...cleanCustomData(body.customData), type: notificationType },
     options
   });
   await audit(env, { actorUid: admin.uid, audience, title: message.title, oneSignalId: result.id });
@@ -283,10 +406,33 @@ async function scheduleReminder(request, env) {
 
 async function listReminders(request, env) {
   await requireAdmin(request, env);
-  const reminders = await env.DB.prepare(
-    "SELECT id, client_uid, title, body, send_at, status, created_at FROM scheduled_notifications WHERE status = 'pending' ORDER BY send_at ASC LIMIT 50"
-  ).all();
-  return json({ ok: true, reminders: reminders.results || [] });
+  const [pending, failed] = await Promise.all([
+    env.DB.prepare(
+      "SELECT id, client_uid, title, body, send_at, status, created_at, failure_reason FROM scheduled_notifications WHERE status = 'pending' ORDER BY send_at ASC LIMIT 50"
+    ).all(),
+    env.DB.prepare(
+      "SELECT id, client_uid, title, body, send_at, status, created_at, failure_reason FROM scheduled_notifications WHERE status = 'failed' AND datetime(created_at) >= datetime('now', '-30 days') ORDER BY created_at DESC LIMIT 20"
+    ).all()
+  ]);
+  const safeReminder = (reminder) => ({
+    id: cleanText(reminder.id, 64),
+    client_uid: cleanText(reminder.client_uid, 128),
+    title: cleanText(reminder.title, MAX_TITLE_LENGTH),
+    body: cleanText(reminder.body, MAX_BODY_LENGTH),
+    send_at: cleanText(reminder.send_at, 40),
+    status: reminder.status === 'pending' ? 'pending' : 'failed',
+    created_at: cleanText(reminder.created_at, 40),
+    failure_reason: reminder.status === 'failed'
+      ? cleanText(reminder.failure_reason, 240) || 'The reminder could not be delivered.'
+      : ''
+  });
+  return json({
+    ok: true,
+    reminders: [
+      ...(pending.results || []).map(safeReminder),
+      ...(failed.results || []).map(safeReminder)
+    ]
+  });
 }
 
 async function cancelReminder(request, env) {
@@ -304,6 +450,8 @@ async function cancelReminder(request, env) {
 function templatePayload(value) {
   const message = notificationFields(value || {});
   const options = notificationOptions({ ...(value || {}), sendAt: '' });
+  const notificationType = cleanText(value?.notificationType, 40) || 'admin_message';
+  const category = validateNotificationCategory(value?.category, notificationType);
   return {
     title: message.title,
     body: message.body,
@@ -315,15 +463,16 @@ function templatePayload(value) {
     collapseId: options.collapseId,
     buttons: options.buttons,
     customData: JSON.stringify(cleanCustomData(value?.customData)),
-    notificationType: cleanText(value?.notificationType, 40) || 'admin_message'
+    category,
+    notificationType
   };
 }
 
 async function listNotificationTemplates(request, env) {
-  await requireAdmin(request, env);
+  const admin = await requireAdmin(request, env);
   const result = await env.DB.prepare(
-    'SELECT id, name, payload_json, created_at, updated_at FROM notification_templates ORDER BY name COLLATE NOCASE ASC LIMIT 100'
-  ).all();
+    'SELECT id, name, payload_json, created_at, updated_at FROM notification_templates WHERE created_by = ? ORDER BY name COLLATE NOCASE ASC LIMIT 100'
+  ).bind(admin.uid).all();
   const templates = (result.results || []).map(row => ({
     id: row.id,
     name: row.name,
@@ -342,12 +491,13 @@ async function saveNotificationTemplate(request, env) {
   const payload = templatePayload(body.template);
   const id = cleanText(body.id, 64) || crypto.randomUUID();
   const now = new Date().toISOString();
-  await env.DB.prepare(
+  const result = await env.DB.prepare(
     `INSERT INTO notification_templates (id, name, payload_json, created_by, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET name = excluded.name, payload_json = excluded.payload_json,
        updated_at = excluded.updated_at WHERE created_by = excluded.created_by`
   ).bind(id, name, JSON.stringify(payload), admin.uid, now, now).run();
+  if (!result.meta?.changes) throw new Error('That template belongs to another administrator or no longer exists.');
   return json({ ok: true, id, name, payload }, body.id ? 200 : 201);
 }
 
@@ -375,6 +525,7 @@ async function sendSelfReward(request, env) {
     body: `${rewardTitle}: ${couponCode}. Show it when booking.`,
     url: '/?view=loyalty',
     externalIds: [user.uid],
+    category: 'rewards',
     data: { type: 'reward', couponCode }
   });
   await audit(env, { actorUid: user.uid, audience: 'self', title: 'Reward redeemed', oneSignalId: result.id });
@@ -396,6 +547,7 @@ async function sendPointUpdate(request, env) {
       : `You now have ${Math.round(points).toLocaleString()} Paw Points.`,
     url: '/?view=loyalty',
     externalIds: [clientUid],
+    category: 'rewards',
     data: { type: statusName ? 'points_and_status' : 'points', points: Math.round(points), statusName }
   });
   await audit(env, { actorUid: admin.uid, audience: 'client', title: 'Paw Points updated', oneSignalId: result.id });
@@ -403,6 +555,7 @@ async function sendPointUpdate(request, env) {
 }
 
 async function deliverDueReminders(env) {
+  if (env.ONESIGNAL_IDENTITY_VERIFICATION_ENFORCED !== 'true') return;
   const now = new Date().toISOString();
   const due = await env.DB.prepare(
     "SELECT id, client_uid, title, body, url FROM scheduled_notifications WHERE status = 'pending' AND send_at <= ? ORDER BY send_at ASC LIMIT 25"
@@ -415,10 +568,16 @@ async function deliverDueReminders(env) {
         body: reminder.body,
         url: reminder.url,
         externalIds: [reminder.client_uid],
+        category: 'booking',
         data: { type: 'booking_reminder', reminderId: reminder.id }
       });
-      await env.DB.prepare("UPDATE scheduled_notifications SET status = 'sent', sent_at = ?, onesignal_id = ? WHERE id = ?")
-        .bind(new Date().toISOString(), result.id || null, reminder.id).run();
+      if (result.noRecipients || !result.id) {
+        await env.DB.prepare("UPDATE scheduled_notifications SET status = 'failed', failure_reason = ? WHERE id = ? AND status = 'pending'")
+          .bind('No eligible OneSignal subscriptions were found.', reminder.id).run();
+      } else {
+        await env.DB.prepare("UPDATE scheduled_notifications SET status = 'sent', sent_at = ?, onesignal_id = ? WHERE id = ? AND status = 'pending'")
+          .bind(new Date().toISOString(), result.id, reminder.id).run();
+      }
     } catch (error) {
       console.error(`Reminder ${reminder.id} failed`, error);
       await env.DB.prepare("UPDATE scheduled_notifications SET status = 'failed', failure_reason = ? WHERE id = ?")
@@ -435,6 +594,7 @@ export default {
 
     try {
       const pathname = new URL(request.url).pathname;
+      if (pathname === '/v1/onesignal/identity-token') return await issueOneSignalIdentityToken(request, env);
       if (pathname === '/v1/notifications/send') return await sendImmediate(request, env);
       if (pathname === '/v1/reminders') return await scheduleReminder(request, env);
       if (pathname === '/v1/reminders/list') return await listReminders(request, env);
@@ -447,7 +607,7 @@ export default {
       return json({ error: 'Not found.' }, 404);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unable to complete the notification request.';
-      return json({ error: message }, /required|expired|access|invalid|future|Choose/i.test(message) ? 400 : 500);
+      return json({ error: message }, /required|expired|access|invalid|future|Choose|no longer pending/i.test(message) ? 400 : 500);
     }
   },
 

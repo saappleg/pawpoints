@@ -17,6 +17,8 @@ notifications.
 
 The website has no application server. Secrets used to send notifications stay
 inside Cloudflare Worker secrets and are never included in the browser bundle.
+Customer care requests, availability dates, points history, and restricted
+administrator activity are stored in Firestore under the checked-in rules.
 
 ## Repository layout
 
@@ -30,7 +32,7 @@ push/onesignal/               OneSignal service workers and scope
 manifest.json                 PWA metadata, icons, screenshots, shortcuts
 firestore.rules               Firestore authorization rules
 notifications-worker/         Cloudflare Worker, D1 schema, and migrations
-.github/workflows/            Monthly Lighthouse quality report
+.github/workflows/            Quality checks and monthly Lighthouse report
 ```
 
 SEO, legal, and fallback pages (`404.html`, `offline.html`, `privacy.html`,
@@ -38,13 +40,18 @@ SEO, legal, and fallback pages (`404.html`, `offline.html`, `privacy.html`,
 
 ## Local development
 
-Requirements: Node.js 20 or newer and npm.
+Requirements: Node.js 24.12 or newer and npm.
 
 ```sh
 npm install
+npm test
 npm run build
 python3 -m http.server 4173
 ```
+
+`npm test` runs application regressions and Firestore Security Rules tests against
+the local emulator. The rules suite uses a demo project ID and does not connect
+to the production Firebase project.
 
 Open `http://localhost:4173`. OneSignal will report an origin warning locally
 because the production OneSignal app is restricted to `petcarebysteven.me`.
@@ -69,7 +76,7 @@ The Firebase project is selected by `.firebaserc`. Deploy the checked-in rules
 with:
 
 ```sh
-firebase deploy --only firestore:rules
+firebase deploy --only firestore:rules --project paw-points-app
 ```
 
 Administrator access is controlled by an `admins/<firebase-user-uid>` Firestore
@@ -95,18 +102,24 @@ Required Worker secrets:
 
 ```text
 ONESIGNAL_APP_API_KEY
-ADMIN_EMAILS
+ONESIGNAL_IDENTITY_VERIFICATION_SECRET_KEY
 ```
 
 `ONESIGNAL_APP_ID` may be a Worker variable or secret. The Worker URL is set in
 `index.html` as `window.PET_CARE_NOTIFICATIONS_URL`. See
 `notifications-worker/README.md` for API capabilities, D1 templates, reminders,
-and the security model.
+notification-category filters, OneSignal identity setup, and the security model.
+Keep the identity-verification enforcement gate disabled until the OneSignal
+Token Identity Verification setting is active, then enable the gate. Administrative
+Worker requests use enabled `admins/<uid>` documents with Firebase ID and App
+Check tokens. Keep Cloud Firestore App Check enforcement enabled in Firebase.
 
 ## Deployment and operations
 
 Push tested changes to `main`; GitHub Pages builds and publishes automatically.
-The monthly Lighthouse workflow can also be run manually under GitHub Actions.
+GitHub Actions runs quality checks on pull requests and pushes to `main`. A
+monthly Lighthouse report runs on the first of each month and can also be
+triggered manually from the Actions page.
 
 Cloudflare proxies only the website records. Zoho MX/SPF/DKIM and Firebase DKIM
 records must remain DNS-only. Rocket Loader must remain disabled because the
@@ -114,7 +127,7 @@ application relies on the current OneSignal → app bundle → Alpine script ord
 
 Before publishing a significant change:
 
-1. Run `npm run build` and check for build errors. The build fingerprints CSS and JavaScript filenames and updates `index.html` and `sw.js` automatically.
+1. Run `npm ci`, `npm test`, `npm audit --audit-level=moderate`, and `npm run build`. The build fingerprints CSS and JavaScript filenames and updates all root HTML pages and `sw.js` automatically.
 2. Test home, PawPoints, trails, sign-in, admin, and notification flows.
 3. Verify `sw.js` contains the current generated asset names.
 4. Confirm the GitHub Pages deployment succeeds.

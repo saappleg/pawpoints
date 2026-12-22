@@ -2,28 +2,122 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
-    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.enabled == true;
+    }
     function ownsClient(userId) { return signedIn() && request.auth.uid == userId; }
+    function validNotificationPreferences(preferences) {
+      return preferences is map
+        && preferences.keys().hasOnly(['booking', 'rewards', 'service', 'marketing'])
+        && preferences.booking is bool
+        && preferences.rewards is bool
+        && preferences['service'] is bool
+        && preferences.marketing is bool;
+    }
+    function hasValidInitialCoupons() {
+      let coupons = request.resource.data.coupons;
+      return coupons is list && (
+        (
+          coupons.size() == 0
+          && request.resource.data.referralCodeUsed == null
+          && request.resource.data.referredBy == null
+        ) || (
+          coupons.size() == 1
+          && coupons[0].title == '$10 Off First Visit (Referral Bonus)'
+          && coupons[0].used == false
+          && coupons[0].code.matches('WELCOME-[A-Z0-9]{6}')
+          && request.resource.data.referredBy is string
+          && request.resource.data.referredBy != request.auth.uid
+          && request.resource.data.referralCodeUsed is string
+          && exists(/databases/$(database)/documents/referral_codes/$(request.resource.data.referralCodeUsed))
+          && get(/databases/$(database)/documents/referral_codes/$(request.resource.data.referralCodeUsed)).data.ownerUid == request.resource.data.referredBy
+        )
+      );
+    }
     function updatesOnlyClientProfile() {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
         'name', 'email', 'phone', 'address', 'pets', 'homeEntryNotes',
         'lockboxCode', 'alarmInstructions', 'emergencyContacts', 'vetClinic',
         'vetPhone', 'vetAuth', 'houseChecklist', 'fcmToken', 'referralCode',
-        'savedTrailIds', 'firstVisitChecklist', 'photoUrl'
-      ]);
+        'savedTrailIds', 'firstVisitChecklist', 'photoUrl', 'notificationPreferences'
+      ])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['notificationPreferences'])
+          || validNotificationPreferences(request.resource.data.notificationPreferences));
     }
     function validCoupon(title) {
+      let previousCoupons = resource.data.coupons;
       let coupons = request.resource.data.coupons;
-      let coupon = coupons[coupons.size() - 1];
-      return coupons.size() == resource.data.coupons.size() + 1
-        && coupon.title == title && coupon.used == false
-        && coupon.code.matches('PAW-[A-Z0-9]{8}');
+      return previousCoupons is list
+        && coupons is list
+        && coupons.size() == previousCoupons.size() + 1
+        && (previousCoupons.size() == 0 || coupons[0:previousCoupons.size()] == previousCoupons)
+        && coupons[coupons.size() - 1].title == title
+        && coupons[coupons.size() - 1].used == false
+        && coupons[coupons.size() - 1].code.matches('PAW-[A-Z0-9]{8}');
     }
-    function isValidClientRewardClaim() {
+    function hasMatchingRewardHistory(userId, pointsSpent) {
+      let coupons = request.resource.data.coupons;
+      let couponCode = coupons[coupons.size() - 1].code;
+      let historyPath = /databases/$(database)/documents/clients/$(userId)/points_history/$(couponCode);
+      let entry = getAfter(historyPath).data;
+      return !exists(historyPath)
+        && existsAfter(historyPath)
+        && entry.keys().hasOnly(['type', 'delta', 'balance', 'couponCode', 'description', 'actorUid', 'createdAt'])
+        && entry.type == 'redemption'
+        && entry.delta == -pointsSpent
+        && entry.balance == request.resource.data.points
+        && entry.couponCode == couponCode
+        && entry.actorUid == request.auth.uid
+        && entry.description is string && entry.description.size() <= 160
+        && entry.createdAt == request.time;
+    }
+    function isValidClientRewardClaim(userId) {
+      let pointsSpent = resource.data.points - request.resource.data.points;
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['points', 'coupons']) && (
-        (resource.data.points >= 5000 && request.resource.data.points == resource.data.points - 5000 && validCoupon('$10 Off Next Visit')) ||
-        (resource.data.points >= 8000 && request.resource.data.points == resource.data.points - 8000 && validCoupon('$20 Off Next Visit'))
+        (pointsSpent == 5000 && resource.data.points >= 5000 && validCoupon('$10 Off Next Visit') && hasMatchingRewardHistory(userId, pointsSpent)) ||
+        (pointsSpent == 8000 && resource.data.points >= 8000 && validCoupon('$20 Off Next Visit') && hasMatchingRewardHistory(userId, pointsSpent))
       );
+    }
+    function isValidRewardHistoryEntry(userId, entryId) {
+      let clientPath = /databases/$(database)/documents/clients/$(userId);
+      let previousClient = get(clientPath).data;
+      let updatedClient = getAfter(clientPath).data;
+      let entry = request.resource.data;
+      let previousCoupons = previousClient.coupons;
+      let updatedCoupons = updatedClient.coupons;
+      let pointsSpent = previousClient.points - updatedClient.points;
+      return entry.keys().hasOnly(['type', 'delta', 'balance', 'couponCode', 'description', 'actorUid', 'createdAt'])
+        && entry.type == 'redemption'
+        && entry.actorUid == request.auth.uid
+        && entry.delta == -pointsSpent
+        && (pointsSpent == 5000 || pointsSpent == 8000)
+        && entry.balance == updatedClient.points
+        && entry.couponCode == entryId
+        && entry.description is string && entry.description.size() <= 160
+        && entry.createdAt == request.time
+        && updatedCoupons.size() == previousCoupons.size() + 1
+        && updatedCoupons[updatedCoupons.size() - 1].code == entryId;
+    }
+    function validAvailabilityDay(day) {
+      return request.resource.data.keys().hasOnly(['date', 'status', 'note', 'updatedAt'])
+        && request.resource.data.date == day
+        && day.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && request.resource.data.status in ['available', 'limited', 'unavailable']
+        && request.resource.data.note is string && request.resource.data.note.size() <= 120
+        && request.resource.data.updatedAt == request.time;
+    }
+    function validCareRequest() {
+      return request.resource.data.keys().hasOnly(['name', 'email', 'phone', 'source', 'details', 'status', 'userUid', 'createdAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 100
+        && request.resource.data.email is string && request.resource.data.email.size() >= 3 && request.resource.data.email.size() <= 254
+        && request.resource.data.phone is string && request.resource.data.phone.size() >= 7 && request.resource.data.phone.size() <= 40
+        && request.resource.data.source is string && request.resource.data.source.size() <= 80
+        && request.resource.data.details is string && request.resource.data.details.size() >= 8 && request.resource.data.details.size() <= 2000
+        && request.resource.data.status == 'new'
+        && request.resource.data.createdAt == request.time
+        && (!request.resource.data.keys().hasAny(['userUid']) || (signedIn() && request.resource.data.userUid == request.auth.uid));
     }
     function validTrailSubmission() {
       return request.resource.data.keys().hasOnly([
@@ -39,8 +133,43 @@ service cloud.firestore {
         && (request.resource.data.lat == null || (request.resource.data.lat is number && request.resource.data.lat >= -90 && request.resource.data.lat <= 90))
         && (request.resource.data.lng == null || (request.resource.data.lng is number && request.resource.data.lng >= -180 && request.resource.data.lng <= 180))
         && request.resource.data.author is string && request.resource.data.author.size() <= 80
-        && request.resource.data.votes == 0 && request.resource.data.upvoters.size() == 0
+        && request.resource.data.votes == 0
+        && request.resource.data.upvoters is list
+        && request.resource.data.upvoters.size() == 0
         && request.resource.data.createdAt == request.time;
+    }
+    function validCommunityGuideVoteUpdate() {
+      let currentVoters = resource.data.upvoters;
+      let updatedVoters = request.resource.data.upvoters;
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['upvoters', 'votes'])
+        && currentVoters is list
+        && updatedVoters is list
+        && currentVoters.size() == currentVoters.toSet().size()
+        && updatedVoters.size() == updatedVoters.toSet().size()
+        && request.resource.data.votes is int
+        && request.resource.data.votes == updatedVoters.size()
+        && (
+          (!(request.auth.uid in currentVoters)
+            && request.auth.uid in updatedVoters
+            && updatedVoters.size() == currentVoters.size() + 1
+            && updatedVoters.toSet().difference(currentVoters.toSet()) == [request.auth.uid].toSet())
+          || (request.auth.uid in currentVoters
+            && !(request.auth.uid in updatedVoters)
+            && currentVoters.size() == updatedVoters.size() + 1
+            && currentVoters.toSet().difference(updatedVoters.toSet()) == [request.auth.uid].toSet())
+        );
+    }
+    function validReferralClaim() {
+      let clientPath = /databases/$(database)/documents/clients/$(request.auth.uid);
+      let clientProfile = get(clientPath).data;
+      let referralCode = clientProfile.get('referralCodeUsed', '');
+      let referralCodePath = /databases/$(database)/documents/referral_codes/$(referralCode);
+      return exists(clientPath)
+        && clientProfile.get('referredBy', '') == request.resource.data.referrerUid
+        && referralCode is string
+        && referralCode.size() > 0
+        && exists(referralCodePath)
+        && get(referralCodePath).data.ownerUid == request.resource.data.referrerUid;
     }
 
     match /admins/{userId} {
@@ -50,9 +179,31 @@ service cloud.firestore {
     match /clients/{userId} {
       allow get: if ownsClient(userId) || isAdmin();
       allow list: if isAdmin();
-      allow create: if ownsClient(userId) && !request.resource.data.keys().hasAny(['isAdmin']);
-      allow update: if isAdmin() || (ownsClient(userId) && (updatesOnlyClientProfile() || isValidClientRewardClaim()));
+      allow create: if ownsClient(userId)
+        && !request.resource.data.keys().hasAny(['isAdmin'])
+        && request.resource.data.keys().hasOnly([
+          'name', 'email', 'phone', 'address', 'points', 'lifetimePoints', 'yearlyPoints',
+          'qualifyingYear', 'statusTier', 'statusYear', 'coupons', 'pets', 'referralCode',
+          'referralCodeUsed', 'referredBy', 'referralsCount', 'createdAt'
+        ])
+        && request.resource.data.points is int && request.resource.data.points == 0
+        && request.resource.data.lifetimePoints is int && request.resource.data.lifetimePoints == 0
+        && request.resource.data.yearlyPoints is int && request.resource.data.yearlyPoints == 0
+        && request.resource.data.qualifyingYear is int
+        && request.resource.data.qualifyingYear >= request.time.year() - 1
+        && request.resource.data.qualifyingYear <= request.time.year() + 1
+        && request.resource.data.statusTier == 'bronze'
+        && request.resource.data.statusYear is int
+        && request.resource.data.statusYear == request.resource.data.qualifyingYear
+        && request.resource.data.referralsCount is int && request.resource.data.referralsCount == 0
+        && hasValidInitialCoupons();
+      allow update: if isAdmin() || (ownsClient(userId) && (updatesOnlyClientProfile() || isValidClientRewardClaim(userId)));
       allow delete: if isAdmin();
+      match /points_history/{entryId} {
+        allow get, list: if ownsClient(userId) || isAdmin();
+        allow create: if isAdmin() || (ownsClient(userId) && isValidRewardHistoryEntry(userId, entryId));
+        allow update, delete: if false;
+      }
     }
     match /referral_codes/{code} {
       allow get: if signedIn();
@@ -65,14 +216,17 @@ service cloud.firestore {
       allow list, update, delete: if isAdmin();
       allow create: if signedIn() && request.auth.uid == clientUid
         && request.resource.data.keys().hasOnly(['referrerUid', 'clientUid', 'status', 'createdAt'])
+        && request.resource.data.keys().hasAll(['referrerUid', 'clientUid', 'status', 'createdAt'])
         && request.resource.data.clientUid == request.auth.uid
         && request.resource.data.referrerUid != request.auth.uid
-        && request.resource.data.status == 'pending';
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time
+        && validReferralClaim();
     }
     match /community_guides/{guideId} {
       allow read: if true;
       allow create: if signedIn() && validTrailSubmission();
-      allow update: if isAdmin() || (signedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['upvoters', 'votes']));
+      allow update: if isAdmin() || (signedIn() && validCommunityGuideVoteUpdate());
       allow delete: if isAdmin();
     }
     match /community_guides/{guideId}/comments/{commentId} {
@@ -95,16 +249,47 @@ service cloud.firestore {
       allow read, update, delete: if isAdmin();
     }
     match /reviews/{reviewId} {
-      allow read: if true;
-      allow create: if signedIn() && request.resource.data.approved == false;
+      allow read: if isAdmin() || resource.data.approved == true;
+      allow create: if isAdmin() || (signedIn() && request.resource.data.approved == false);
       allow update, delete: if isAdmin();
+    }
+    match /availability_days/{day} {
+      allow read: if true;
+      allow create, update: if isAdmin() && validAvailabilityDay(day);
+      allow delete: if isAdmin();
+    }
+    match /care_requests/{requestId} {
+      allow create: if validCareRequest();
+      allow get, list: if isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.status in ['new', 'contacted', 'meet_and_greet', 'confirmed', 'completed', 'declined']
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+    match /admin_activity/{activityId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['action', 'summary', 'targetUid', 'actorUid', 'createdAt'])
+        && request.resource.data.action is string && request.resource.data.action.size() >= 1 && request.resource.data.action.size() <= 40
+        && request.resource.data.summary is string && request.resource.data.summary.size() >= 1 && request.resource.data.summary.size() <= 180
+        && request.resource.data.targetUid is string && request.resource.data.targetUid.size() <= 128
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
     }
     match /gallery_photos/{photoId} { allow read: if true; allow write: if isAdmin(); }
     match /faqs/{faqId} { allow read: if true; allow write: if isAdmin(); }
     match /broadcasts/{broadcastId} { allow read: if true; allow write: if isAdmin(); }
     match /settings/{settingId} { allow read: if true; allow write: if isAdmin(); }
     match /search_logs/{logId} {
-      allow create: if request.resource.data.keys().hasOnly(['query', 'covered', 'timestamp']);
+      allow create: if request.resource.data.keys().hasOnly(['query', 'covered', 'timestamp'])
+        && request.resource.data.keys().hasAll(['query', 'covered', 'timestamp'])
+        && request.resource.data.query is string
+        && request.resource.data.query.size() >= 2
+        && request.resource.data.query.size() <= 200
+        && request.resource.data.covered is bool
+        && request.resource.data.timestamp == request.time;
       allow read, update, delete: if isAdmin();
     }
     match /{document=**} { allow read, write: if false; }

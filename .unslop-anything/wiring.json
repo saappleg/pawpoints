@@ -1,0 +1,1700 @@
+{
+  "version": 1,
+  "targets": [
+    "index.html"
+  ],
+  "items": [
+    {
+      "kind": "file",
+      "value": "index.html",
+      "file": "index.html",
+      "line": 1
+    },
+    {
+      "kind": "link",
+      "value": "https://petcarebysteven.me",
+      "line": 10,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://cdn.jsdelivr.net",
+      "line": 61,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://www.gstatic.com",
+      "line": 62,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://firebasestorage.googleapis.com",
+      "line": 63,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://images.unsplash.com",
+      "line": 64,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://fonts.googleapis.com",
+      "line": 65,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://fonts.gstatic.com",
+      "line": 66,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://tile.openstreetmap.org",
+      "line": 67,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "android-chrome-192x192.webp",
+      "line": 70,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap",
+      "line": 71,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap",
+      "line": 72,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "favicon-32x32.webp",
+      "line": 75,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "favicon-16x16.webp",
+      "line": 76,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "favicon.ico",
+      "line": 77,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "apple-touch-icon.png",
+      "line": 80,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "manifest.json?v=6",
+      "line": 83,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "assets/styles.088bb38d8497.min.css",
+      "line": 87,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "/",
+      "line": 490,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://www.personalwalkies.com/company/gvyNdU6CsuV02d5LPZa1",
+      "line": 514,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://www.personalwalkies.com/company/gvyNdU6CsuV02d5LPZa1",
+      "line": 559,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://wa.me/15133025418",
+      "line": 560,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://www.personalwalkies.com/company/gvyNdU6CsuV02d5LPZa1",
+      "line": 568,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://wa.me/15133025418",
+      "line": 569,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "#care-plan",
+      "line": 586,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "#care-plan",
+      "line": 604,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "#care-plan",
+      "line": 619,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://wa.me/15133025418?text=Hi%20Steven%2C%20I%27d%20like%20to%20book%20a%20free%20Meet%20%26%20Greet%20for%20my%20pet.",
+      "line": 644,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "#care-plan",
+      "line": 720,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://wa.me/15133025418?text=Hi%20Steven%2C%20I%27d%20like%20to%20book%20a%20free%20Meet%20%26%20Greet%20for%20my%20pet.",
+      "line": 721,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://wa.me/15133025418?text=Hi%20Steven%2C%20I%20need%20urgent%20pet-care%20help.",
+      "line": 779,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "quoteWhatsAppLink",
+      "line": 920,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://wa.me/15133025418?text=Hi%20Steven%2C%20I%27m%20checking%20whether%20you%20serve%20my%20area.",
+      "line": 972,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "#care-plan",
+      "line": 973,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://g.page/r/CfNss-yPfk0nEBM/review",
+      "line": 992,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://www.facebook.com/petcarebysteven/reviews",
+      "line": 993,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://venmo.com/StevenApplegate",
+      "line": 1558,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://cash.app/$madcathouse92",
+      "line": 1561,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://wa.me/15133025418?text=Hi%20Steven,%20I",
+      "line": 1564,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://dashboard.onesignal.com/",
+      "line": 2408,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://m.me/petcarebysteven",
+      "line": 2742,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://wa.me/15133025418?text=Hi%20Steven,%20I",
+      "line": 2750,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "mailto:support@petcarebysteven.me?subject=Pet%20Sitting%20Inquiry",
+      "line": 2758,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "privacy.html",
+      "line": 2790,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "terms.html",
+      "line": 2791,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@resize.window showProfileModal",
+      "line": 2,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "onerror window.showPortalLoadError",
+      "line": 155,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "onerror window.showPortalLoadError",
+      "line": 156,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "onload if",
+      "line": 156,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click.prevent currentView",
+      "line": 490,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "onerror this.src",
+      "line": 492,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click currentView",
+      "line": 501,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click currentView",
+      "line": 504,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click currentView",
+      "line": 508,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click trackEvent",
+      "line": 514,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click toggleProfilePanel",
+      "line": 521,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@error profilePhotoFailed",
+      "line": 523,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@load profilePhotoFailed",
+      "line": 523,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click currentView",
+      "line": 530,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click currentView",
+      "line": 537,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click currentView",
+      "line": 540,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click currentView",
+      "line": 543,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick window.location.reload",
+      "line": 558,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click trackEvent",
+      "line": 586,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click currentView",
+      "line": 590,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click loadAvailabilityDays",
+      "line": 615,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click trackEvent",
+      "line": 644,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click trackEvent",
+      "line": 720,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click trackEvent",
+      "line": 721,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@submit.prevent submitCarePlanRequest",
+      "line": 736,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click trackEvent",
+      "line": 769,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click trackEvent",
+      "line": 779,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click currentView",
+      "line": 788,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click expanded",
+      "line": 797,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click expanded",
+      "line": 822,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click openAdminModal",
+      "line": 846,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@input.debounce.650ms checkServiceArea",
+      "line": 963,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click trackEvent",
+      "line": 972,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click trackEvent",
+      "line": 992,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click trackEvent",
+      "line": 993,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click openAdminModal",
+      "line": 1016,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click activeFaq",
+      "line": 1023,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click currentView",
+      "line": 1039,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click handleGoogleAuth",
+      "line": 1053,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@submit.prevent handleAuth",
+      "line": 1068,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click authMode",
+      "line": 1082,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@submit.prevent handleForgotPassword",
+      "line": 1099,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click authMode",
+      "line": 1113,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click resendVerificationEmail",
+      "line": 1129,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click checkVerificationStatus",
+      "line": 1132,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click fireConfetti",
+      "line": 1151,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click toggleGuide",
+      "line": 1162,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click $nextTick",
+      "line": 1227,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click copyReferralLink",
+      "line": 1256,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click triggerFridgePrint",
+      "line": 1274,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click isEditingPets",
+      "line": 1277,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click cancelPetEdit",
+      "line": 1284,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click addPet",
+      "line": 1287,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click savePetDetails",
+      "line": 1290,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click triggerViewTransition",
+      "line": 1307,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click removePet",
+      "line": 1399,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@change uploadPetPhoto",
+      "line": 1415,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click addEmergencyContact",
+      "line": 1465,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click removeEmergencyContact",
+      "line": 1473,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@submit.prevent submitClientReview",
+      "line": 1500,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click showCouponForRedemption",
+      "line": 1533,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click redeemReward",
+      "line": 1582,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click redeemReward",
+      "line": 1603,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click loadPointsHistory",
+      "line": 1633,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@submit.prevent saveState",
+      "line": 1655,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@change saveState",
+      "line": 1656,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click showAddTrailModal",
+      "line": 1694,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click openTrailComments",
+      "line": 1724,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click.stop focusTrailMap",
+      "line": 1726,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click.stop toggleSavedTrail",
+      "line": 1727,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click.stop upvoteTrail",
+      "line": 1728,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click.stop deleteTrail",
+      "line": 1732,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click.stop openTrailReport",
+      "line": 1733,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click.self showAddTrailModal",
+      "line": 1746,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click showAddTrailModal",
+      "line": 1750,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@submit.prevent submitNewTrail",
+      "line": 1753,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@input.debounce.1500ms findTrailLocation",
+      "line": 1761,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@change findTrailLocation",
+      "line": 1761,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click findTrailLocation",
+      "line": 1762,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click showTrailMapPicker",
+      "line": 1769,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click.away showTrailCommentsModal",
+      "line": 1828,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click showTrailCommentsModal",
+      "line": 1831,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click deleteTrailComment",
+      "line": 1838,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@submit.prevent submitTrailComment",
+      "line": 1847,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click.away showTrailReportModal",
+      "line": 1860,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click showTrailReportModal",
+      "line": 1861,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@submit.prevent submitTrailReport",
+      "line": 1863,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click.away showChecklistModal",
+      "line": 1877,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click showChecklistModal",
+      "line": 1885,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@submit.prevent saveHouseChecklist",
+      "line": 1888,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick window.print",
+      "line": 1916,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click.away showVetAuthModal",
+      "line": 1931,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click showVetAuthModal",
+      "line": 1939,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@submit.prevent saveVetAuth",
+      "line": 1948,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick window.print",
+      "line": 1985,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click.self closeProfilePanel",
+      "line": 1999,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@keydown.escape.window closeProfilePanel",
+      "line": 1999,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click closeProfilePanel",
+      "line": 2006,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@error profilePhotoFailed",
+      "line": 2012,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@load profilePhotoFailed",
+      "line": 2012,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click profilePanelView",
+      "line": 2017,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click closeProfilePanel",
+      "line": 2020,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click setThemePreference",
+      "line": 2026,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click setThemePreference",
+      "line": 2027,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click setThemePreference",
+      "line": 2028,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click adminModeActive",
+      "line": 2033,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click closeProfilePanel",
+      "line": 2034,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click logout",
+      "line": 2036,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@submit.prevent updateUserProfile",
+      "line": 2039,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click profilePanelView",
+      "line": 2040,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click enablePushNotifications",
+      "line": 2083,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click sendNotificationDisplayTest",
+      "line": 2086,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click closeProfilePanel",
+      "line": 2096,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click.away showAdminModal",
+      "line": 2107,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click showAdminModal",
+      "line": 2113,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click adminTab",
+      "line": 2117,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click adminTab",
+      "line": 2118,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click adminTab",
+      "line": 2119,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click adminTab",
+      "line": 2120,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click adminTab",
+      "line": 2121,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click adminTab",
+      "line": 2122,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click adminTab",
+      "line": 2123,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click adminTab",
+      "line": 2124,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click adminTab",
+      "line": 2125,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click adminTab",
+      "line": 2126,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click adminTab",
+      "line": 2127,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click adminTab",
+      "line": 2128,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click adminTab",
+      "line": 2129,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@input adminForm.pointsDelta",
+      "line": 2154,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click updateClientPoints",
+      "line": 2184,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click rolloverLoyaltyStatuses",
+      "line": 2189,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click markClientCouponUsed",
+      "line": 2197,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click approveReferral",
+      "line": 2212,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click deleteTrailReport",
+      "line": 2222,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click addBulkServiceAreas",
+      "line": 2235,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click removeServiceArea",
+      "line": 2241,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click approveReview",
+      "line": 2259,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click deleteReview",
+      "line": 2260,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click addNewReview",
+      "line": 2280,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click addGalleryPhoto",
+      "line": 2295,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click removeGalleryPhoto",
+      "line": 2305,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click addNewFaq",
+      "line": 2322,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click removeFaq",
+      "line": 2332,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click refresh",
+      "line": 2380,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click refresh",
+      "line": 2385,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click cancel",
+      "line": 2399,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click applyNotificationTemplate",
+      "line": 2412,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click applyNotificationTemplate",
+      "line": 2413,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click applyNotificationTemplate",
+      "line": 2414,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click loadSavedNotificationTemplate",
+      "line": 2420,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click deleteSavedNotificationTemplate",
+      "line": 2420,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click saveCurrentNotificationTemplate",
+      "line": 2423,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click addNotificationButton",
+      "line": 2466,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click notificationForm.buttons.splice",
+      "line": 2466,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click sendRemoteNotification",
+      "line": 2478,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click postInAppAnnouncement",
+      "line": 2486,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click saveSeasonalNotice",
+      "line": 2493,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click saveSeasonalNotice",
+      "line": 2493,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@input generateAdminBadge",
+      "line": 2502,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click generateAdminBadge",
+      "line": 2504,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click exportWalkiesCSV",
+      "line": 2513,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click fetchCareRequests",
+      "line": 2524,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click fetchCareRequests",
+      "line": 2529,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@change saveState",
+      "line": 2563,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click saveState",
+      "line": 2572,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@submit.prevent saveState",
+      "line": 2586,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click loadAvailabilityDays",
+      "line": 2615,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click availabilityForm",
+      "line": 2627,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click if",
+      "line": 2628,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click fetchAdminActivity",
+      "line": 2650,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click fetchAdminActivity",
+      "line": 2655,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click showAdminModal",
+      "line": 2674,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click.away showIOSInstallModal",
+      "line": 2682,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click showIOSInstallModal",
+      "line": 2694,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click installPwa",
+      "line": 2709,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click dismissInstallPrompt",
+      "line": 2710,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click dismissInstallPrompt",
+      "line": 2713,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@keydown.escape.window if",
+      "line": 2718,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click.away showChatWidget",
+      "line": 2729,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click showChatWidget",
+      "line": 2737,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click trackEvent",
+      "line": 2750,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click showChatWidget",
+      "line": 2766,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click currentView",
+      "line": 2787,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click currentView",
+      "line": 2788,
+      "file": "index.html"
+    },
+    {
+      "kind": "handler",
+      "value": "@click currentView",
+      "line": 2789,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "portal-loading",
+      "line": 550,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "portal-load-error",
+      "line": 554,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "portal-load-error-title",
+      "line": 555,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "portal-load-error-message",
+      "line": 556,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "availability-calendar",
+      "line": 607,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "availability-calendar-title",
+      "line": 609,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "how-it-works",
+      "line": 711,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "care-plan",
+      "line": 725,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "pet-parent-guides",
+      "line": 782,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "service-area-map",
+      "line": 980,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "available-rewards",
+      "line": 1547,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "points-history-title",
+      "line": 1627,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "notification-preferences-title",
+      "line": 1652,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "trail-map",
+      "line": 1704,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "modal-trail-submit-title",
+      "line": 1749,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "new-trail-title",
+      "line": 1756,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "new-trail-location",
+      "line": 1761,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "trail-picker-map",
+      "line": 1771,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "new-trail-description",
+      "line": 1776,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "new-trail-pet-access",
+      "line": 1780,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "new-trail-other-amenity",
+      "line": 1801,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "new-trail-best-time",
+      "line": 1812,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "modal-trail-comments-title",
+      "line": 1830,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "modal-trail-report-title",
+      "line": 1861,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "trail-report-reason",
+      "line": 1865,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "trail-report-details",
+      "line": 1867,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "modal-checklist-title",
+      "line": 1880,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "modal-vetauth-title",
+      "line": 1934,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "modal-profile-title",
+      "line": 2003,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "modal-admin-title",
+      "line": 2110,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "scheduled-reminders-title",
+      "line": 2377,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "notification-audience",
+      "line": 2430,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "notification-category",
+      "line": 2437,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "notification-client",
+      "line": 2448,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "notification-title",
+      "line": 2454,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "notification-message",
+      "line": 2455,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "notification-url",
+      "line": 2456,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "notification-image-url",
+      "line": 2457,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "notification-icon-url",
+      "line": 2462,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "notification-priority",
+      "line": 2463,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "notification-ttl",
+      "line": 2463,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "notification-collapse-key",
+      "line": 2464,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "notification-send-at",
+      "line": 2465,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "notification-custom-data",
+      "line": 2467,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "admin-qrcode",
+      "line": 2507,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "admin-care-requests-title",
+      "line": 2521,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "admin-availability-title",
+      "line": 2583,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "availability-date",
+      "line": 2590,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "availability-status",
+      "line": 2594,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "availability-note",
+      "line": 2603,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "admin-activity-title",
+      "line": 2647,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "modal-ios-title",
+      "line": 2686,
+      "file": "index.html"
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+name: Site quality checks
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.12.0
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Run regression checks
+        run: npm test
+      - name: Check dependency advisories
+        run: npm audit --audit-level=moderate
+      - name: Build website assets
+        run: npm run build
+      - name: Verify generated assets are current
+        run: git diff --exit-code

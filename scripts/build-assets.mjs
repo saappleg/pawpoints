@@ -14,7 +14,12 @@ if (!['all', 'css', 'js'].includes(mode)) {
     throw new Error('Build mode must be one of: all, css, js.');
 }
 
-const targets = [path.join(projectRoot, 'index.html'), path.join(projectRoot, 'sw.js')];
+const targets = [
+    ...(await readdir(projectRoot))
+        .filter((entry) => entry.endsWith('.html'))
+        .map((entry) => path.join(projectRoot, entry)),
+    path.join(projectRoot, 'sw.js')
+];
 
 async function run(binary, args) {
     const { stdout, stderr } = await execFileAsync(binary, args, { cwd: projectRoot });

@@ -1,11 +1,11 @@
-const CACHE_NAME = 'paw-points-offline-v18';
+const CACHE_NAME = 'paw-points-offline-v19';
 const OFFLINE_URL = '/offline.html';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
   OFFLINE_URL,
-  '/assets/styles.cc434cd052f5.min.css',
-  '/assets/app.07895ba2544a.min.js',
+  '/assets/styles.088bb38d8497.min.css',
+  '/assets/app.9cf4315db19c.min.js',
   '/manifest.json',
   '/android-chrome-192x192.png',
   '/android-chrome-512x512.png',

@@ -6,9 +6,9 @@ import {
 } from 'firebase/auth';
 import {
     addDoc, collection, deleteDoc, doc, getDoc, getDocs, getFirestore, limit,
-    onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc, where
+    onSnapshot, orderBy, query, runTransaction, serverTimestamp, setDoc, updateDoc, where
 } from 'firebase/firestore';
-import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
+import { getToken, initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 
 const externalScriptLoads = new Map();
 
@@ -113,6 +113,12 @@ function disposeLeafletMap(map) {
     mapResizeObservers.get(map)?.disconnect();
     mapResizeObservers.delete(map);
     map.remove();
+}
+
+function createRandomCode(prefix, length) {
+    const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+    const randomBytes = crypto.getRandomValues(new Uint8Array(length));
+    return prefix + Array.from(randomBytes, byte => alphabet[byte % alphabet.length]).join('');
 }
 
 const firebaseConfig = {
@@ -220,8 +226,9 @@ window.firebase = {
     firestore: { FieldValue: { serverTimestamp } }
 };
 
+let appCheck = null;
 try {
-    initializeAppCheck(firebaseApp, {
+    appCheck = initializeAppCheck(firebaseApp, {
         provider: new ReCaptchaEnterpriseProvider('6LfkzXUtAAAAAGy2tNXRRI87aF-sjqMaSMEcblh0'),
         isTokenAutoRefreshEnabled: true
     });
@@ -308,11 +315,23 @@ function pawApp() {
         oneSignalConfigured: Boolean(window.PET_CARE_ONESIGNAL_APP_ID),
         notificationServiceUrl: (window.PET_CARE_NOTIFICATIONS_URL || '').replace(/\/$/, ''),
         notificationServiceConfigured: Boolean(window.PET_CARE_NOTIFICATIONS_URL),
+        oneSignalJwtListenerAttached: false,
         quoteForm: { type: 'Walk', duration: 30, pets: 1, visits: 3 },
         carePlanForm: { name: '', email: '', phone: '', source: '', details: '', honey: '', startedAt: Date.now() },
-        carePlanStatus: { submitting: false, success: false, message: '' },
-        showToast: false,
-        toastMessage: '',
+        carePlanStatus: { submitting: false, success: false, message: '', requestId: '' },
+        pointsHistory: [],
+        pointsHistoryLoading: false,
+        pointsHistoryError: '',
+        availabilityDays: [],
+        availabilityLoading: false,
+        availabilityError: '',
+        availabilityForm: { date: '', status: 'available', note: '' },
+        careRequests: [],
+        careRequestsLoading: false,
+        careRequestsError: '',
+        activityLog: [],
+        activityLogLoading: false,
+        activityLogError: '',
         showInstallBanner: false,
         showIOSInstallModal: false,
         showVetAuthModal: false,
@@ -331,7 +350,7 @@ function pawApp() {
         clientReviewForm: { stars: 5, comment: '' },
         notificationForm: {
             audience: 'all', clientUid: '', title: '', body: '', url: '/?view=home',
-            imageUrl: '', iconUrl: '', priority: 'normal', ttlHours: 72,
+            category: 'service', imageUrl: '', iconUrl: '', priority: 'normal', ttlHours: 72,
             collapseId: '', sendAt: '', buttons: [], customData: '', notificationType: 'admin_message'
         },
         notificationSending: false,
@@ -343,16 +362,6 @@ function pawApp() {
         scheduledReminders: [],
         inAppAnnouncementForm: { title: '', body: '' },
         pendingReviews: [],
-        bookingNotices: [
-            "Weekend sitting dates are limited and often fill first—request your care plan early.",
-            "Every visit is personally handled by Steven, so multi-day sitting availability is limited.",
-            "Holiday and school-break dates can fill quickly; early requests have the best availability.",
-            "Recurring dog-walk time slots are limited to protect reliable, on-time care.",
-            "New clients can request a free 30-minute Meet & Greet before their first booking.",
-            "Last-minute care may be available when Steven’s existing route allows it.",
-            "Booking ahead helps reserve the visit times that best match your pet’s routine.",
-            "Paw Points can be redeemed for discounts on future walks and sitting visits."
-        ],
         photoGrid: [],
         newPhoto: { url: '', caption: '' },
         faqList: [
@@ -481,7 +490,6 @@ function pawApp() {
         },
 
         async init() {
-            this.scheduleNextToast();
             // The home page is complete with local fallback content, so show it
             // immediately instead of holding the first render for Firestore reads.
             // This avoids the large visual jump Lighthouse previously measured.
@@ -492,19 +500,6 @@ function pawApp() {
             if (this.shouldShowInstallPrompt()) {
                 setTimeout(() => { this.showInstallBanner = true; }, 8000);
             }
-            await this.loadSeasonalNotice();
-            await this.loadServiceAreasFromFirestore();
-            await this.loadApprovedReviews();
-            await this.loadGalleryPhotosFromFirestore();
-            await this.loadCommunityTrails();
-
-            if (this.currentView === 'guide') {
-                this.$nextTick(() => loadMapWhenVisible('trail-map', () => this.initTrailMap()));
-            }
-            if (this.currentView === 'home') {
-                this.$nextTick(() => loadMapWhenVisible('service-area-map', () => this.initServiceAreaMap()));
-            }
-
             this.$watch('currentView', (value, previousValue) => {
                 if (previousValue === 'home' && this.serviceAreaMap) {
                     disposeLeafletMap(this.serviceAreaMap);
@@ -517,8 +512,11 @@ function pawApp() {
                     this.trailMapMarkers = null;
                 }
                 const url = new URL(window.location);
-                url.searchParams.set('view', value);
-                window.history.pushState({}, '', url);
+                const urlView = url.searchParams.get('view') || 'home';
+                if (urlView !== value) {
+                    url.searchParams.set('view', value);
+                    window.history.pushState({}, '', url);
+                }
                 if (value === 'guide') this.$nextTick(() => loadMapWhenVisible('trail-map', () => this.initTrailMap()));
                 if (value === 'home') this.$nextTick(() => loadMapWhenVisible('service-area-map', () => this.initServiceAreaMap()));
             });
@@ -547,6 +545,22 @@ function pawApp() {
                 if (this.shouldShowInstallPrompt()) this.showInstallBanner = true;
             });
 
+            await Promise.all([
+                this.loadSeasonalNotice(),
+                this.loadServiceAreasFromFirestore(),
+                this.loadApprovedReviews(),
+                this.loadGalleryPhotosFromFirestore(),
+                this.loadCommunityTrails(),
+                this.loadAvailabilityDays()
+            ]);
+
+            if (this.currentView === 'guide') {
+                this.$nextTick(() => loadMapWhenVisible('trail-map', () => this.initTrailMap()));
+            }
+            if (this.currentView === 'home') {
+                this.$nextTick(() => loadMapWhenVisible('service-area-map', () => this.initServiceAreaMap()));
+            }
+
             db.collection('broadcasts')
                 .orderBy('timestamp', 'desc')
                 .limit(1)
@@ -563,19 +577,25 @@ function pawApp() {
                 }, err => console.log('Broadcast listener notice:', err));
 
             auth.onAuthStateChanged(async (u) => {
-                this.user = u;
+                const nextUid = u?.uid || null;
+                this.setActiveUser(u);
                 const urlParams = new URLSearchParams(window.location.search);
                 const refParam = urlParams.get('ref');
                 const targetClientUid = urlParams.get('client');
 
                 if (u) {
                     await u.reload();
+                    if (this.user?.uid !== nextUid) return;
                     const isGoogleUser = u.providerData.some(p => p.providerId === 'google.com');
                     this.isVerified = u.emailVerified || isGoogleUser;
 
                     if (this.isVerified) {
                         await this.fetchUserData(u.uid);
+                        if (this.user?.uid !== nextUid) return;
+                        await this.loadPointsHistory();
+                        if (this.user?.uid !== nextUid) return;
                         await this.identifyOneSignalUser();
+                        if (this.user?.uid !== nextUid) return;
 
                         if (targetClientUid && this.isAdmin) {
                             this.currentView = 'loyalty';
@@ -603,6 +623,60 @@ function pawApp() {
                 }
                 this.loading = false;
             });
+        },
+
+        resetAccountState() {
+            this.userData = {};
+            this.isVerified = false;
+            this.isAdmin = false;
+            this.pushEnabled = false;
+            this.pointsHistory = [];
+            this.pointsHistoryLoading = false;
+            this.pointsHistoryError = '';
+            this.careRequests = [];
+            this.careRequestsLoading = false;
+            this.careRequestsError = '';
+            this.activityLog = [];
+            this.activityLogLoading = false;
+            this.activityLogError = '';
+            this.authForm = { name: '', email: '', password: '', refCode: '' };
+            this.profileForm = { name: '', email: '', phone: '', address: '', photoUrl: '' };
+            this.profilePhotoFailed = false;
+            this.firstVisitChecklist = { contactReady: false, accessReady: false, petCareReady: false, vetReady: false };
+            this.vetAuthForm = { capAmount: 500, insuranceInfo: '', signature: '', dateSigned: '', isSigned: false };
+            this.houseChecklist = { feedingNotes: '', medicationNotes: '', trashDays: '', mailNotes: '', otherNotes: '' };
+            this.clientReviewForm = { stars: 5, comment: '' };
+            this.adminForm = { targetUid: '', pointsDelta: 0, tipAmount: '', couponTitle: '', countsTowardStatus: true, overrideStatusTier: '' };
+            this.notificationForm = {
+                audience: 'all', clientUid: '', title: '', body: '', url: '/?view=home',
+                category: 'service', imageUrl: '', iconUrl: '', priority: 'normal', ttlHours: 72,
+                collapseId: '', sendAt: '', buttons: [], customData: '', notificationType: 'admin_message'
+            };
+            this.reminderForm = { clientUid: '', sendAt: '', title: 'Pet Care by Steven reminder', body: '', url: '/?view=home' };
+            this.scheduledReminders = [];
+            this.savedNotificationTemplates = [];
+            this.selectedNotificationTemplateId = '';
+            this.clientList = [];
+            this.pendingReferrals = [];
+            this.pendingReviews = [];
+            this.trailReports = [];
+            this.showVetAuthModal = false;
+            this.showChecklistModal = false;
+            this.showProfileModal = false;
+            this.showAdminModal = false;
+            this.profileError = '';
+            this.profileSuccess = '';
+            this.authError = '';
+            this.authSuccess = '';
+            this.carePlanForm = { name: '', email: '', phone: '', source: '', details: '', honey: '', startedAt: Date.now() };
+            this.carePlanStatus = { submitting: false, success: false, message: '', requestId: '' };
+        },
+
+        setActiveUser(user) {
+            const previousUid = this.user?.uid || null;
+            const nextUid = user?.uid || null;
+            if (previousUid !== nextUid) this.resetAccountState();
+            this.user = user;
         },
 
         triggerFridgePrint() {
@@ -658,7 +732,7 @@ function pawApp() {
                         if (!OneSignal.Notifications.permission) {
                             await OneSignal.Notifications.requestPermission();
                         }
-                        await OneSignal.login(this.user.uid);
+                        await this.loginOneSignalUser(OneSignal, this.user.uid);
                         return await this.waitForOneSignalSubscription(OneSignal);
                     });
                     this.pushEnabled = isSubscribed;
@@ -680,23 +754,64 @@ function pawApp() {
         },
 
         async identifyOneSignalUser() {
-            if (!this.user || !this.oneSignalConfigured) return;
+            if (!this.user || !this.oneSignalConfigured || !this.notificationServiceConfigured) return;
+            const uid = this.user.uid;
             try {
                 const isSubscribed = await this.withOneSignal(async (OneSignal) => {
-                    await OneSignal.login(this.user.uid);
+                    await this.loginOneSignalUser(OneSignal, uid);
+                    if (this.user?.uid !== uid) return false;
                     const firstName = (this.userData.name || this.user.displayName || 'Pet Parent').trim().split(/\s+/)[0];
+                    const preferences = {
+                        booking: true,
+                        rewards: true,
+                        service: true,
+                        marketing: false,
+                        ...(this.userData.notificationPreferences || {})
+                    };
                     await OneSignal.User.addTags({
                         first_name: firstName,
                         account_type: this.isAdmin ? 'admin' : 'client',
-                        paw_points: String(this.userData.points || 0)
+                        paw_points: String(this.userData.points || 0),
+                        notify_booking: String(preferences.booking !== false),
+                        notify_rewards: String(preferences.rewards !== false),
+                        notify_service: String(preferences.service !== false),
+                        notify_marketing: String(preferences.marketing === true)
                     });
+                    if (typeof OneSignal.User.removeTag === 'function') {
+                        OneSignal.User.removeTag('firebase_uid');
+                    }
                     return Boolean(OneSignal.User.PushSubscription.optedIn);
                 });
-                this.pushEnabled = isSubscribed;
+                if (this.user?.uid === uid) this.pushEnabled = isSubscribed;
             } catch (err) {
                 console.warn('OneSignal user identification failed:', err);
-                this.pushEnabled = false;
+                if (this.user?.uid === uid) this.pushEnabled = false;
             }
+        },
+
+        async loginOneSignalUser(OneSignal, uid) {
+            if (!uid || this.user?.uid !== uid) throw new Error('Please sign in again.');
+            if (!this.notificationServiceConfigured) {
+                throw new Error('Secure OneSignal sign-in is not configured.');
+            }
+            if (!this.oneSignalJwtListenerAttached && typeof OneSignal.User?.addEventListener === 'function') {
+                OneSignal.User.addEventListener('userJwtInvalidated', async event => {
+                    if (!this.user || event.externalId !== this.user.uid) return;
+                    try {
+                        const result = await this.notificationRequest('/v1/onesignal/identity-token', {});
+                        if (this.user?.uid !== event.externalId || result.externalId !== event.externalId || !result.token) return;
+                        await OneSignal.updateUserJwt(event.externalId, result.token);
+                    } catch (err) {
+                        console.warn('OneSignal identity token refresh failed:', err.message);
+                    }
+                });
+                this.oneSignalJwtListenerAttached = true;
+            }
+            const result = await this.notificationRequest('/v1/onesignal/identity-token', {});
+            if (this.user?.uid !== uid || result.externalId !== uid || !result.token) {
+                throw new Error('Unable to verify the signed-in OneSignal user.');
+            }
+            await OneSignal.login(uid, result.token);
         },
 
         async withOneSignal(callback) {
@@ -1120,15 +1235,17 @@ function pawApp() {
                 alert('Please log in to upvote trails.');
                 return;
             }
+            const uid = this.user.uid;
             try {
                 if (trailId === '1' || trailId === '2') {
                     const idx = this.communityTrails.findIndex(t => t.id === trailId);
                     if (idx > -1) {
-                        let upvoters = this.communityTrails[idx].upvoters || [];
-                        if (upvoters.includes(this.user.uid)) {
-                            upvoters = upvoters.filter(uid => uid !== this.user.uid);
+                        const currentVoters = this.communityTrails[idx].upvoters || [];
+                        let upvoters;
+                        if (currentVoters.includes(uid)) {
+                            upvoters = currentVoters.filter(voterUid => voterUid !== uid);
                         } else {
-                            upvoters.push(this.user.uid);
+                            upvoters = [...currentVoters, uid];
                         }
                         this.communityTrails[idx].upvoters = upvoters;
                         this.communityTrails[idx].votes = upvoters.length;
@@ -1136,23 +1253,28 @@ function pawApp() {
                     return;
                 }
 
-                const trailRef = db.collection('community_guides').doc(trailId);
-                const doc = await trailRef.get();
-                if (doc.exists) {
-                    const data = doc.data();
-                    let upvoters = data.upvoters || [];
-                    if (upvoters.includes(this.user.uid)) {
-                        upvoters = upvoters.filter(uid => uid !== this.user.uid);
+                const trailRef = doc(db.instance, 'community_guides', trailId);
+                const vote = await runTransaction(db.instance, async (transaction) => {
+                    const snapshot = await transaction.get(trailRef);
+                    if (!snapshot.exists()) return null;
+                    const currentVoters = snapshot.data().upvoters;
+                    if (!Array.isArray(currentVoters)) throw new Error('This trail vote record is unavailable.');
+                    let upvoters;
+                    if (currentVoters.includes(uid)) {
+                        upvoters = currentVoters.filter(voterUid => voterUid !== uid);
                     } else {
-                        upvoters.push(this.user.uid);
+                        upvoters = [...currentVoters, uid];
                     }
-                    await trailRef.update({ upvoters: upvoters, votes: upvoters.length });
+                    const votes = upvoters.length;
+                    transaction.update(trailRef, { upvoters, votes });
+                    return { upvoters, votes };
+                });
 
-                    const idx = this.communityTrails.findIndex(t => t.id === trailId);
-                    if (idx > -1) {
-                        this.communityTrails[idx].upvoters = upvoters;
-                        this.communityTrails[idx].votes = upvoters.length;
-                    }
+                if (!vote) return;
+                const idx = this.communityTrails.findIndex(t => t.id === trailId);
+                if (idx > -1) {
+                    this.communityTrails[idx].upvoters = vote.upvoters;
+                    this.communityTrails[idx].votes = vote.votes;
                 }
             } catch (err) {
                 alert('Error updating vote: ' + err.message);
@@ -1362,11 +1484,14 @@ function pawApp() {
             // Notification actions go to a separate trusted service, so always
             // refresh the short-lived Firebase ID token before sending one.
             const idToken = await this.user.getIdToken(true);
+            if (!appCheck) throw new Error('App Check is unavailable. Please reload and try again.');
+            const appCheckToken = await getToken(appCheck);
             const response = await fetch(`${this.notificationServiceUrl}${path}`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${idToken}`
+                    'Authorization': `Bearer ${idToken}`,
+                    'X-Firebase-AppCheck': appCheckToken.token
                 },
                 body: JSON.stringify(payload)
             });
@@ -1393,9 +1518,11 @@ function pawApp() {
                 await this.notificationRequest('/v1/notifications/send', {
                     audience: 'client',
                     clientUid,
+                    category: 'rewards',
                     title: '🎁 A Paw Points reward was added',
                     body: `${coupon.title}: ${coupon.code}. You now have ${Math.round(points).toLocaleString()} Paw Points.`,
-                    url: '/?view=loyalty'
+                    url: '/?view=loyalty',
+                    notificationType: 'reward'
                 });
                 return true;
             } catch (err) {
@@ -1418,6 +1545,7 @@ function pawApp() {
         async sendRemoteNotification() {
             const form = this.notificationForm;
             if (!form.title.trim() || !form.body.trim()) return alert('Please enter both a title and message.');
+            if (!['booking', 'rewards', 'service', 'marketing'].includes(form.category)) return alert('Choose a notification category.');
             if (form.audience === 'client' && !form.clientUid) return alert('Choose a client.');
             if (form.customData.trim()) {
                 try {
@@ -1452,7 +1580,7 @@ function pawApp() {
         resetNotificationForm() {
             this.notificationForm = {
                 audience: 'all', clientUid: '', title: '', body: '', url: '/?view=home',
-                imageUrl: '', iconUrl: '', priority: 'normal', ttlHours: 72,
+                category: 'service', imageUrl: '', iconUrl: '', priority: 'normal', ttlHours: 72,
                 collapseId: '', sendAt: '', buttons: [], customData: '', notificationType: 'admin_message'
             };
             this.notificationTemplateName = '';
@@ -1468,18 +1596,21 @@ function pawApp() {
         applyNotificationTemplate(template) {
             const templates = {
                 appointment: {
+                    category: 'booking',
                     title: '📅 Upcoming pet-care visit',
                     body: 'A friendly reminder that your scheduled pet-care visit is coming up. Tap to review your details.',
                     url: '/?view=home', collapseId: 'appointment-reminder', notificationType: 'appointment', priority: 'normal',
                     buttons: [{ id: 'view_visit', text: 'View details', url: '/?view=home' }]
                 },
                 medication: {
+                    category: 'service',
                     title: '💊 Medication update',
                     body: 'Your pet’s medication update is ready. Tap to review the latest care information.',
                     url: '/?view=home', collapseId: 'medication-update', notificationType: 'medication', priority: 'high',
                     buttons: [{ id: 'review_update', text: 'Review update', url: '/?view=home' }]
                 },
                 weather: {
+                    category: 'service',
                     title: '⚠️ Pet-care weather alert',
                     body: 'Weather may affect today’s pet-care schedule. Tap for the latest update and next steps.',
                     url: '/?view=home', collapseId: 'weather-alert', notificationType: 'weather_alert', priority: 'high', ttlHours: 24,
@@ -1507,6 +1638,7 @@ function pawApp() {
             if (!template?.payload) return;
             const payload = template.payload;
             Object.assign(this.notificationForm, payload, {
+                category: ['booking', 'rewards', 'service', 'marketing'].includes(payload.category) ? payload.category : '',
                 buttons: Array.isArray(payload.buttons) ? payload.buttons.map(button => ({ ...button })) : [],
                 sendAt: '',
                 customData: payload.customData || ''
@@ -1520,6 +1652,9 @@ function pawApp() {
             if (!name) return alert('Enter a name for this template.');
             if (!this.notificationForm.title.trim() || !this.notificationForm.body.trim()) {
                 return alert('Add a title and message before saving the template.');
+            }
+            if (!['booking', 'rewards', 'service', 'marketing'].includes(this.notificationForm.category)) {
+                return alert('Choose a notification category before saving the template.');
             }
             this.notificationTemplateSaving = true;
             try {
@@ -1614,21 +1749,6 @@ function pawApp() {
             }
         },
 
-        scheduleNextToast() {
-            const randomDelay = Math.floor(Math.random() * (30000 - 18000 + 1)) + 18000;
-            setTimeout(() => {
-                const randomIndex = Math.floor(Math.random() * this.bookingNotices.length);
-                this.toastMessage = this.bookingNotices[randomIndex];
-                this.showToast = true;
-
-                const displayTime = Math.floor(Math.random() * (4000 - 2500 + 1)) + 2500;
-                setTimeout(() => {
-                    this.showToast = false;
-                    this.scheduleNextToast();
-                }, displayTime);
-            }, randomDelay);
-        },
-
         setThemePreference(preference) {
             this.themePreference = preference;
             localStorage.setItem('themePreference', preference);
@@ -1704,13 +1824,48 @@ function pawApp() {
                 return;
             }
 
-            if (request.honey || Date.now() - request.startedAt < 1500) {
-                this.carePlanStatus = { submitting: false, success: true, message: 'Your care-plan request is received.' };
+            const lengthIssues = [];
+            if (request.name.length < 1 || request.name.length > 100) lengthIssues.push('Name must be 1–100 characters');
+            if (request.email.length < 3 || request.email.length > 254) lengthIssues.push('Email address must be 3–254 characters');
+            if (request.phone.length < 7 || request.phone.length > 40) lengthIssues.push('Phone number must be 7–40 characters');
+            if (request.source.length > 80) lengthIssues.push('How you found us must be 80 characters or fewer');
+            if (request.details.length < 8 || request.details.length > 2000) lengthIssues.push('Care details must be 8–2000 characters');
+            if (lengthIssues.length) {
+                this.carePlanStatus = {
+                    submitting: false,
+                    success: false,
+                    message: `Please correct these fields: ${lengthIssues.join('; ')}.`
+                };
                 return;
             }
 
-            this.carePlanStatus = { submitting: true, success: false, message: '' };
+            if (request.honey) {
+                this.carePlanStatus = { submitting: false, success: true, message: 'Your care-plan request is received.' };
+                return;
+            }
+            if (Date.now() - request.startedAt < 1500) {
+                this.carePlanStatus = {
+                    submitting: false,
+                    success: false,
+                    message: 'Please wait a moment, then submit your care-plan request again.'
+                };
+                return;
+            }
+
+            this.carePlanStatus = { submitting: true, success: false, message: '', requestId: '' };
+            let requestRecordId = '';
             try {
+                const requestRecord = await addDoc(collection(db.instance, 'care_requests'), {
+                    name: request.name,
+                    email: request.email,
+                    phone: request.phone,
+                    source: request.source,
+                    details: request.details,
+                    status: 'new',
+                    ...(this.user?.uid ? { userUid: this.user.uid } : {}),
+                    createdAt: serverTimestamp()
+                });
+                requestRecordId = requestRecord.id;
                 const response = await fetch('https://formsubmit.co/ajax/2a94e5ab8462bbb1aa7530d6568457f3', {
                     method: 'POST',
                     headers: {
@@ -1736,15 +1891,25 @@ function pawApp() {
                 }
 
                 const result = await response.json();
-                if (!result.success) {
+                if (!response.ok || result.success !== true) {
                     throw new Error(result.message || 'Care-plan email request failed.');
                 }
                 this.carePlanForm = { name: '', email: '', phone: '', source: '', details: '', honey: '', startedAt: Date.now() };
-                this.carePlanStatus = { submitting: false, success: true, message: 'Your care-plan request is received.' };
+                this.carePlanStatus = { submitting: false, success: true, message: 'Your care-plan request is saved and Steven has been notified.', requestId: requestRecordId };
                 this.trackEvent('care_plan_submit_success', { source: request.source.toLowerCase().replace(/\s+/g, '_').slice(0, 40) });
             } catch (err) {
                 console.error('Care-plan request error:', err);
-                this.carePlanStatus = { submitting: false, success: false, message: 'We could not send your request right now. Please try again or email support@petcarebysteven.me.' };
+                if (requestRecordId) {
+                    this.carePlanForm = { name: '', email: '', phone: '', source: '', details: '', honey: '', startedAt: Date.now() };
+                    this.carePlanStatus = {
+                        submitting: false,
+                        success: true,
+                        message: 'Your request is saved, but the email notification could not be sent. Steven can still review it in the request queue. For a faster reply, email support@petcarebysteven.me.',
+                        requestId: requestRecordId
+                    };
+                } else {
+                    this.carePlanStatus = { submitting: false, success: false, message: 'We could not save your request right now. Please try again or email support@petcarebysteven.me.', requestId: '' };
+                }
             }
         },
 
@@ -1930,11 +2095,15 @@ function pawApp() {
 
         async handleGoogleAuth() {
             this.authError = '';
+            const submittedReferralCode = this.authForm.refCode;
             const provider = new firebase.auth.GoogleAuthProvider();
             provider.setCustomParameters({ prompt: 'select_account' });
 
             try {
                 const res = await auth.signInWithPopup(provider);
+                this.setActiveUser(res.user);
+                const isGoogleUser = res.user.providerData.some(p => p.providerId === 'google.com');
+                this.isVerified = res.user.emailVerified || isGoogleUser;
                 const userRef = db.collection('clients').doc(res.user.uid);
                 const doc = await userRef.get();
 
@@ -1944,7 +2113,8 @@ function pawApp() {
                     let referredByUid = null;
 
                     const urlParams = new URLSearchParams(window.location.search);
-                    const refParam = urlParams.get('ref') || this.authForm.refCode;
+                    const refParam = urlParams.get('ref') || submittedReferralCode;
+                    let referralCodeUsed = null;
 
                     if (refParam) {
                         const enteredRefCode = refParam.trim().toUpperCase();
@@ -1952,9 +2122,10 @@ function pawApp() {
                             const referralDoc = await db.collection('referral_codes').doc(enteredRefCode).get();
                             if (referralDoc.exists) {
                                 referredByUid = referralDoc.data().ownerUid;
+                                referralCodeUsed = enteredRefCode;
 
                                 initialCoupons.push({
-                                    code: 'WELCOME-' + Math.random().toString(36).substring(2, 8).toUpperCase(),
+                                    code: createRandomCode('WELCOME-', 6),
                                     title: '$10 Off First Visit (Referral Bonus)',
                                     used: false,
                                     createdAt: new Date().toISOString()
@@ -1963,12 +2134,6 @@ function pawApp() {
                             }
                         } catch (refError) {
                             console.warn("Could not validate referral code.", refError);
-                            initialCoupons.push({
-                                code: 'WELCOME-' + Math.random().toString(36).substring(2, 8).toUpperCase(),
-                                title: '$10 Off First Visit (Referral Bonus)',
-                                used: false,
-                                createdAt: new Date().toISOString()
-                            });
                         }
                     }
 
@@ -1996,10 +2161,11 @@ function pawApp() {
                         yearlyPoints: 0,
                         qualifyingYear: new Date().getFullYear(),
                         statusTier: 'bronze',
-                        statusYear: new Date().getFullYear().toString(),
+                        statusYear: new Date().getFullYear(),
                         coupons: initialCoupons,
                         pets: [{ name: '', notes: '', birthday: '', breed: '', photo: '' }],
                         referralCode: personalRefCode,
+                        referralCodeUsed,
                         referredBy: referredByUid,
                         referralsCount: 0,
                         createdAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -2018,24 +2184,28 @@ function pawApp() {
         async handleAuth() {
             this.authError = '';
             this.authSuccess = '';
+            const submittedAuthForm = { ...this.authForm };
+            const submittedAuthMode = this.authMode;
             try {
-                if (this.authMode === 'signup') {
-                    const res = await auth.createUserWithEmailAndPassword(this.authForm.email, this.authForm.password);
+                if (submittedAuthMode === 'signup') {
+                    const res = await auth.createUserWithEmailAndPassword(submittedAuthForm.email, submittedAuthForm.password);
                     await res.user.sendEmailVerification();
 
                     const personalRefCode = 'REF-' + Math.random().toString(36).substring(2, 8).toUpperCase();
                     let initialCoupons = [];
                     let referredByUid = null;
 
-                    const enteredRefCode = (this.authForm.refCode || '').trim().toUpperCase();
+                    const enteredRefCode = (submittedAuthForm.refCode || '').trim().toUpperCase();
+                    let referralCodeUsed = null;
                     if (enteredRefCode) {
                         try {
                             const referralDoc = await db.collection('referral_codes').doc(enteredRefCode).get();
                             if (referralDoc.exists) {
                                 referredByUid = referralDoc.data().ownerUid;
+                                referralCodeUsed = enteredRefCode;
 
                                 initialCoupons.push({
-                                    code: 'WELCOME-' + Math.random().toString(36).substring(2, 8).toUpperCase(),
+                                    code: createRandomCode('WELCOME-', 6),
                                     title: '$10 Off First Visit (Referral Bonus)',
                                     used: false,
                                     createdAt: new Date().toISOString()
@@ -2044,12 +2214,6 @@ function pawApp() {
                             }
                         } catch (refError) {
                             console.warn("Could not validate referral code.", refError);
-                            initialCoupons.push({
-                                code: 'WELCOME-' + Math.random().toString(36).substring(2, 8).toUpperCase(),
-                                title: '$10 Off First Visit (Referral Bonus)',
-                                used: false,
-                                createdAt: new Date().toISOString()
-                            });
                         }
                     }
 
@@ -2059,8 +2223,8 @@ function pawApp() {
                         body: JSON.stringify({
                             source: "Pet Care Portal",
                             uid: res.user.uid,
-                            name: this.authForm.name,
-                            email: this.authForm.email,
+                            name: submittedAuthForm.name,
+                            email: submittedAuthForm.email,
                             referralCode: personalRefCode,
                             referredBy: referredByUid || 'None',
                             createdAt: new Date().toISOString()
@@ -2068,8 +2232,8 @@ function pawApp() {
                     }).catch(err => console.log('Webhook error:', err));
 
                     await db.collection('clients').doc(res.user.uid).set({
-                        name: this.authForm.name,
-                        email: this.authForm.email,
+                        name: submittedAuthForm.name,
+                        email: submittedAuthForm.email,
                         phone: '',
                         address: '',
                         points: 0,
@@ -2077,10 +2241,11 @@ function pawApp() {
                         yearlyPoints: 0,
                         qualifyingYear: new Date().getFullYear(),
                         statusTier: 'bronze',
-                        statusYear: new Date().getFullYear().toString(),
+                        statusYear: new Date().getFullYear(),
                         coupons: initialCoupons,
                         pets: [{ name: '', notes: '', birthday: '', breed: '', photo: '' }],
                         referralCode: personalRefCode,
+                        referralCodeUsed,
                         referredBy: referredByUid,
                         referralsCount: 0,
                         createdAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -2090,8 +2255,9 @@ function pawApp() {
 
                     this.authSuccess = 'Account created! Please check your email to verify your address.';
                     this.authMode = 'login';
+                    this.authForm = { name: '', email: submittedAuthForm.email, password: '', refCode: '' };
                 } else {
-                    const res = await auth.signInWithEmailAndPassword(this.authForm.email, this.authForm.password);
+                    const res = await auth.signInWithEmailAndPassword(submittedAuthForm.email, submittedAuthForm.password);
                     await res.user.reload();
 
                     const isGoogleUser = res.user.providerData.some(p => p.providerId === 'google.com');
@@ -2100,6 +2266,7 @@ function pawApp() {
                     if (!this.isVerified) {
                         this.authError = 'Please verify your email address to access the dashboard.';
                     }
+                    this.authForm = { name: '', email: submittedAuthForm.email, password: '', refCode: '' };
                 }
             } catch (err) {
                 this.authError = err.message;
@@ -2121,12 +2288,15 @@ function pawApp() {
 
         async checkVerificationStatus() {
             if (auth.currentUser) {
-                await auth.currentUser.reload();
-                const isGoogleUser = auth.currentUser.providerData.some(p => p.providerId === 'google.com');
-                this.isVerified = auth.currentUser.emailVerified || isGoogleUser;
+                const activeUser = auth.currentUser;
+                await activeUser.reload();
+                if (auth.currentUser?.uid !== activeUser.uid) return;
+                this.setActiveUser(activeUser);
+                const isGoogleUser = activeUser.providerData.some(p => p.providerId === 'google.com');
+                this.isVerified = activeUser.emailVerified || isGoogleUser;
 
                 if (this.isVerified) {
-                    await this.fetchUserData(auth.currentUser.uid);
+                    await this.fetchUserData(activeUser.uid);
                 } else {
                     alert('Email not verified yet. Please click the link sent to your email.');
                 }
@@ -2150,6 +2320,7 @@ function pawApp() {
         },
 
         async fetchUserData(uid) {
+            if (this.user?.uid !== uid) return;
             const userRef = db.collection('clients').doc(uid);
             const [doc, adminDoc] = await Promise.all([
                 userRef.get(),
@@ -2158,11 +2329,19 @@ function pawApp() {
                     return null;
                 })
             ]);
-            this.isAdmin = !!adminDoc && adminDoc.exists && adminDoc.data().enabled !== false;
+            if (this.user?.uid !== uid) return;
+            this.isAdmin = !!adminDoc && adminDoc.exists && adminDoc.data().enabled === true;
             if (doc.exists) {
                 const oldPoints = this.userData.points;
                 this.userData = doc.data();
                 this.userData.coupons = this.userData.coupons || [];
+                this.userData.notificationPreferences = {
+                    booking: true,
+                    rewards: true,
+                    service: true,
+                    marketing: false,
+                    ...(this.userData.notificationPreferences || {})
+                };
 
                 const currentYear = new Date().getFullYear().toString();
                 // Point balances are maintained by an administrator, never by a browser.
@@ -2190,9 +2369,11 @@ function pawApp() {
                 if (!this.userData.referralCode) {
                     const newRefCode = 'REF-' + Math.random().toString(36).substring(2, 8).toUpperCase();
                     await userRef.update({ referralCode: newRefCode });
+                    if (this.user?.uid !== uid) return;
                     this.userData.referralCode = newRefCode;
                 }
                 await this.registerReferralCode(this.userData.referralCode, uid);
+                if (this.user?.uid !== uid) return;
 
                 const todayStr = new Date().toISOString().slice(5, 10);
                 if (this.userData.pets && this.userData.pets.length > 0) {
@@ -2227,14 +2408,196 @@ function pawApp() {
                     this.userData.emergencyContacts = [];
                 }
 
-                if (this.userData.vetAuth) {
-                    this.vetAuthForm = { ...this.userData.vetAuth };
-                }
+                this.vetAuthForm = {
+                    capAmount: 500, insuranceInfo: '', signature: '', dateSigned: '', isSigned: false,
+                    ...(this.userData.vetAuth || {})
+                };
+                this.houseChecklist = {
+                    feedingNotes: '', medicationNotes: '', trashDays: '', mailNotes: '', otherNotes: '',
+                    ...(this.userData.houseChecklist || {})
+                };
 
-                if (this.userData.houseChecklist) {
-                    this.houseChecklist = { ...this.userData.houseChecklist };
-                }
+            }
+        },
 
+        async loadPointsHistory() {
+            if (!this.user?.uid) {
+                this.pointsHistory = [];
+                return;
+            }
+            const uid = this.user.uid;
+            this.pointsHistoryLoading = true;
+            this.pointsHistoryError = '';
+            try {
+                const historyQuery = query(
+                    collection(db.instance, 'clients', uid, 'points_history'),
+                    orderBy('createdAt', 'desc'),
+                    limit(50)
+                );
+                const snapshot = await getDocs(historyQuery);
+                if (this.user?.uid !== uid) return;
+                this.pointsHistory = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
+            } catch (error) {
+                if (this.user?.uid === uid) {
+                    this.pointsHistory = [];
+                    this.pointsHistoryError = 'Your points history could not be loaded. Please try again.';
+                }
+                console.warn('Points history could not be loaded:', error.code || error.message);
+            } finally {
+                if (this.user?.uid === uid) this.pointsHistoryLoading = false;
+            }
+        },
+
+        async saveNotificationPreferences() {
+            if (!this.user?.uid) throw new Error('Please sign in to save notification preferences.');
+            const preferences = this.userData.notificationPreferences || {};
+            const savedPreferences = {
+                booking: preferences.booking !== false,
+                rewards: preferences.rewards !== false,
+                service: preferences.service !== false,
+                marketing: preferences.marketing === true
+            };
+            const uid = this.user.uid;
+            await updateDoc(doc(db.instance, 'clients', uid), { notificationPreferences: savedPreferences });
+            if (this.user?.uid !== uid) throw new Error('The account changed before preferences were saved.');
+            this.userData.notificationPreferences = savedPreferences;
+            await this.identifyOneSignalUser();
+            return savedPreferences;
+        },
+
+        async loadAvailabilityDays() {
+            this.availabilityLoading = true;
+            this.availabilityError = '';
+            try {
+                const serviceDateParts = new Intl.DateTimeFormat('en-US', {
+                    timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit'
+                }).formatToParts(new Date());
+                const serviceDate = Object.fromEntries(serviceDateParts.map(part => [part.type, part.value]));
+                const firstDay = `${serviceDate.year}-${serviceDate.month}-${serviceDate.day}`;
+                const dayQuery = query(
+                    collection(db.instance, 'availability_days'),
+                    where('date', '>=', firstDay),
+                    orderBy('date', 'asc'),
+                    limit(90)
+                );
+                const snapshot = await getDocs(dayQuery);
+                this.availabilityDays = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
+            } catch (error) {
+                this.availabilityDays = [];
+                this.availabilityError = 'Availability could not be loaded right now.';
+                console.warn('Availability could not be loaded:', error.code || error.message);
+            } finally {
+                this.availabilityLoading = false;
+            }
+        },
+
+        async saveAvailabilityDay() {
+            if (!this.isAdmin || !this.adminModeActive) throw new Error('Administrator access is required.');
+            const { date, status, note } = this.availabilityForm;
+            const day = typeof date === 'string' ? date.trim() : '';
+            const parsedDay = /^\d{4}-\d{2}-\d{2}$/.test(day) ? new Date(`${day}T12:00:00.000Z`) : null;
+            if (!parsedDay || Number.isNaN(parsedDay.getTime()) || parsedDay.toISOString().slice(0, 10) !== day) {
+                throw new Error('Choose a valid date.');
+            }
+            if (!['available', 'limited', 'unavailable'].includes(status)) throw new Error('Choose a valid availability status.');
+            const cleanNote = typeof note === 'string' ? note.trim() : '';
+            if (cleanNote.length > 120) throw new Error('Availability notes must be 120 characters or fewer.');
+            const entry = { date: day, status, note: cleanNote, updatedAt: serverTimestamp() };
+            await setDoc(doc(db.instance, 'availability_days', day), entry, { merge: true });
+            await this.loadAvailabilityDays();
+            await this.recordAdminActivity('availability_updated', `${day} marked ${status}${cleanNote ? ` — ${cleanNote}` : ''}`);
+            this.availabilityForm = { date: '', status: 'available', note: '' };
+        },
+
+        async deleteAvailabilityDay(date) {
+            if (!this.isAdmin || !this.adminModeActive) throw new Error('Administrator access is required.');
+            if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Choose a valid availability date.');
+            await deleteDoc(doc(db.instance, 'availability_days', date));
+            await this.loadAvailabilityDays();
+            await this.recordAdminActivity('availability_removed', `Availability entry removed for ${date}`);
+        },
+
+        async fetchCareRequests() {
+            if (!this.isAdmin || !this.adminModeActive) {
+                this.careRequests = [];
+                this.careRequestsError = 'Administrator access is required.';
+                return;
+            }
+            const actorUid = this.user?.uid;
+            this.careRequestsLoading = true;
+            this.careRequestsError = '';
+            try {
+                const requestQuery = query(collection(db.instance, 'care_requests'), orderBy('createdAt', 'desc'), limit(50));
+                const snapshot = await getDocs(requestQuery);
+                if (this.user?.uid !== actorUid || !this.isAdmin) return;
+                this.careRequests = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
+            } catch (error) {
+                if (this.user?.uid !== actorUid || !this.isAdmin) return;
+                this.careRequests = [];
+                this.careRequestsError = 'Care requests could not be loaded. Please try again.';
+                console.error('Care requests could not be loaded:', error.code || error.message);
+            } finally {
+                if (this.user?.uid === actorUid) this.careRequestsLoading = false;
+            }
+        },
+
+        async updateCareRequestStatus(requestId, status) {
+            if (!this.isAdmin || !this.adminModeActive) throw new Error('Administrator access is required.');
+            const allowedStatuses = ['new', 'contacted', 'meet_and_greet', 'confirmed', 'completed', 'declined'];
+            if (typeof requestId !== 'string' || !requestId || !allowedStatuses.includes(status)) {
+                throw new Error('Choose a valid care request status.');
+            }
+            const request = this.careRequests.find(item => item.id === requestId);
+            if (!request) throw new Error('That care request is no longer available.');
+            await updateDoc(doc(db.instance, 'care_requests', requestId), {
+                status,
+                updatedAt: serverTimestamp()
+            });
+            request.status = status;
+            request.updatedAt = new Date();
+            await this.recordAdminActivity('care_request_status', `Care request moved to ${status}`, requestId);
+        },
+
+        async fetchAdminActivity() {
+            if (!this.isAdmin || !this.adminModeActive) {
+                this.activityLog = [];
+                this.activityLogError = 'Administrator access is required.';
+                return;
+            }
+            const actorUid = this.user?.uid;
+            this.activityLogLoading = true;
+            this.activityLogError = '';
+            try {
+                const activityQuery = query(collection(db.instance, 'admin_activity'), orderBy('createdAt', 'desc'), limit(50));
+                const snapshot = await getDocs(activityQuery);
+                if (this.user?.uid !== actorUid || !this.isAdmin) return;
+                this.activityLog = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
+            } catch (error) {
+                if (this.user?.uid !== actorUid || !this.isAdmin) return;
+                this.activityLog = [];
+                this.activityLogError = 'Administrator activity could not be loaded.';
+                console.warn('Administrator activity could not be loaded:', error.code || error.message);
+            } finally {
+                if (this.user?.uid === actorUid) this.activityLogLoading = false;
+            }
+        },
+
+        async recordAdminActivity(action, summary, targetUid = '') {
+            if (!this.isAdmin || !this.user?.uid) return;
+            const cleanAction = typeof action === 'string' ? action.trim().slice(0, 40) : '';
+            const cleanSummary = typeof summary === 'string' ? summary.trim().slice(0, 180) : '';
+            if (!cleanAction || !cleanSummary) return;
+            try {
+                await addDoc(collection(db.instance, 'admin_activity'), {
+                    action: cleanAction,
+                    summary: cleanSummary,
+                    targetUid: typeof targetUid === 'string' ? targetUid.slice(0, 128) : '',
+                    actorUid: this.user.uid,
+                    createdAt: serverTimestamp()
+                });
+                if (this.adminTab === 'activity') await this.fetchAdminActivity();
+            } catch (error) {
+                console.warn('Administrator activity could not be recorded:', error.code || error.message);
             }
         },
 
@@ -2481,6 +2844,15 @@ function pawApp() {
             if (tab === 'broadcast') {
                 await this.fetchScheduledReminders();
             }
+            if (tab === 'requests') {
+                await this.fetchCareRequests();
+            }
+            if (tab === 'availability') {
+                await this.loadAvailabilityDays();
+            }
+            if (tab === 'activity') {
+                await this.fetchAdminActivity();
+            }
             if (tab === 'badge') {
                 this.$nextTick(() => this.generateAdminBadge());
             }
@@ -2522,40 +2894,76 @@ function pawApp() {
         async approveReferral(claim) {
             if (!confirm(`Approve ${claim.clientName}'s referral? ${claim.referrerName} will receive 1,000 Paw Points and may unlock a current-year status upgrade.`)) return;
             try {
-                const referrerRef = db.collection('clients').doc(claim.referrerUid);
-                const claimRef = db.collection('referral_claims').doc(claim.id);
-                const referrer = await referrerRef.get();
-                if (!referrer.exists) throw new Error('The referring client could not be found.');
-                const data = referrer.data();
-                const currentPoints = data.points || 0;
-                const referralsCount = Number(data.referralsCount || 0) + 1;
-                const currentTier = this.getClientTier(data).key;
-                const referralTier = referralsCount >= 5 ? 'gold' : (referralsCount >= 1 ? 'silver' : currentTier);
-                const tierRank = { bronze: 0, silver: 1, gold: 2 };
-                const statusTier = (tierRank[referralTier] || 0) > (tierRank[currentTier] || 0) ? referralTier : currentTier;
-                const update = {
-                    points: currentPoints + 1000,
-                    lifetimePoints: (data.lifetimePoints || currentPoints) + 1000,
-                    referralsCount
-                };
-                if (statusTier !== currentTier) {
-                    update.statusTier = statusTier;
-                    update.statusYear = this.tierSeasonYear;
-                }
-                await referrerRef.update(update);
-                await claimRef.update({
-                    status: 'awarded',
-                    reviewedAt: firebase.firestore.FieldValue.serverTimestamp(),
-                    reviewedBy: this.user.uid
+                const currentYear = this.tierSeasonYear;
+                const historyRef = doc(collection(db.instance, 'clients', claim.referrerUid, 'points_history'));
+                const outcome = await runTransaction(db.instance, async (transaction) => {
+                    const referrerRef = doc(db.instance, 'clients', claim.referrerUid);
+                    const claimRef = doc(db.instance, 'referral_claims', claim.id);
+                    const [claimSnapshot, referrerSnapshot] = await Promise.all([
+                        transaction.get(claimRef),
+                        transaction.get(referrerRef)
+                    ]);
+                    if (!claimSnapshot.exists()) throw new Error('The referral claim could not be found.');
+                    const claimData = claimSnapshot.data();
+                    if (claimData.status !== 'pending') return { alreadyReviewed: true };
+                    if (!referrerSnapshot.exists()) throw new Error('The referring client could not be found.');
+
+                    const data = referrerSnapshot.data();
+                    const currentPoints = Number(data.points || 0);
+                    const storedQualifyingYear = Number(data.qualifyingYear || currentYear);
+                    if (storedQualifyingYear > currentYear) throw new Error('This client has an invalid future PawPoints season.');
+                    const referralsCount = Number(data.referralsCount || 0) + 1;
+                    const currentTier = storedQualifyingYear < currentYear
+                        ? this.tierKeyForPoints(data.yearlyPoints || 0)
+                        : this.getClientTier(data).key;
+                    const referralTier = referralsCount >= 5 ? 'gold' : 'silver';
+                    const tierRank = { bronze: 0, silver: 1, gold: 2 };
+                    const statusTier = tierRank[referralTier] > tierRank[currentTier] ? referralTier : currentTier;
+                    const update = {
+                        points: currentPoints + 1000,
+                        lifetimePoints: Number(data.lifetimePoints ?? currentPoints) + 1000,
+                        referralsCount
+                    };
+                    if (storedQualifyingYear < currentYear) {
+                        update.statusTier = statusTier;
+                        update.statusYear = currentYear;
+                        update.yearlyPoints = 0;
+                        update.qualifyingYear = currentYear;
+                    } else if (statusTier !== currentTier) {
+                        update.statusTier = statusTier;
+                        update.statusYear = currentYear;
+                    }
+                    transaction.update(referrerRef, update);
+                    transaction.update(claimRef, {
+                        status: 'awarded',
+                        reviewedAt: serverTimestamp(),
+                        reviewedBy: this.user.uid
+                    });
+                    transaction.set(historyRef, {
+                        type: 'referral',
+                        delta: 1000,
+                        balance: currentPoints + 1000,
+                        description: `Referral approved for ${claim.clientName || 'a new client'}`,
+                        actorUid: this.user.uid,
+                        createdAt: serverTimestamp()
+                    });
+                    return { currentPoints, statusTier, currentTier };
                 });
+                if (outcome.alreadyReviewed) {
+                    await this.fetchPendingReferrals();
+                    alert('This referral has already been reviewed.');
+                    return;
+                }
                 await this.sendPointUpdatePush(
                     claim.referrerUid,
-                    currentPoints + 1000,
-                    statusTier !== currentTier ? this.getClientTier({ statusTier }).name : ''
+                    outcome.currentPoints + 1000,
+                    outcome.statusTier !== outcome.currentTier ? this.getClientTier({ statusTier: outcome.statusTier }).name : ''
                 );
+                if (claim.referrerUid === this.user?.uid) await this.loadPointsHistory();
+                await this.recordAdminActivity('referral_approved', `1,000 Paw Points awarded for a referral`, claim.referrerUid);
                 await this.fetchPendingReferrals();
                 await this.fetchClientsList();
-                const upgradeMessage = statusTier !== currentTier ? ` ${statusTier === 'gold' ? 'Gold Paw VIP' : 'Silver Paw'} status is now active for ${this.tierSeasonYear}.` : '';
+                const upgradeMessage = outcome.statusTier !== outcome.currentTier ? ` ${outcome.statusTier === 'gold' ? 'Gold Paw VIP' : 'Silver Paw'} status is now active for ${currentYear}.` : '';
                 alert(`Referral reward approved and 1,000 Paw Points added.${upgradeMessage}`);
             } catch (err) {
                 alert('Unable to award referral points: ' + err.message);
@@ -2564,21 +2972,55 @@ function pawApp() {
 
         async redeemReward(cost, title) {
             if ((this.userData.points || 0) < cost) return;
-            if (confirm(`Redeem ${cost} points for ${title}?`)) {
-                const couponCode = 'PAW-' + Math.random().toString(36).substring(2, 10).toUpperCase();
-                const coupon = { code: couponCode, title: title, used: false, createdAt: new Date().toISOString() };
-                const updatedCoupons = [...(this.userData.coupons || []), coupon];
-                await db.collection('clients').doc(this.user.uid).update({
-                    points: this.userData.points - cost,
-                    coupons: updatedCoupons
+            if (![5000, 8000].includes(cost)) return alert('This reward is not available.');
+            if (!confirm(`Redeem ${cost} points for ${title}?`)) return;
+            const uid = this.user?.uid;
+            if (!uid) return alert('Please sign in to redeem a reward.');
+            const clientRef = doc(db.instance, 'clients', uid);
+            let redemption;
+            try {
+                redemption = await runTransaction(db.instance, async (transaction) => {
+                    const snapshot = await transaction.get(clientRef);
+                    if (!snapshot.exists()) throw new Error('Client not found.');
+                    const data = snapshot.data();
+                    const currentPoints = Number(data.points || 0);
+                    if (!Number.isSafeInteger(currentPoints) || currentPoints < cost) {
+                        throw new Error('Your points balance changed. Refresh the page and try again.');
+                    }
+                    const couponCode = createRandomCode('PAW-', 8);
+                    const historyRef = doc(db.instance, 'clients', uid, 'points_history', couponCode);
+                    const coupon = { code: couponCode, title, used: false, createdAt: new Date().toISOString() };
+                    const balance = currentPoints - cost;
+                    transaction.update(clientRef, {
+                        points: balance,
+                        coupons: [...(data.coupons || []), coupon]
+                    });
+                    transaction.set(historyRef, {
+                        type: 'redemption',
+                        delta: -cost,
+                        balance,
+                        couponCode,
+                        description: `${title} reward redeemed`,
+                        actorUid: uid,
+                        createdAt: serverTimestamp()
+                    });
+                    return { couponCode, coupon, balance };
                 });
-                this.userData.points -= cost;
-                this.userData.coupons = updatedCoupons;
-                await this.identifyOneSignalUser();
-                this.showPersonalNotification('🎁 Your reward is ready', `Your coupon code is ${couponCode}. Show it when booking.`, 'reward', '/?view=loyalty');
-                await this.sendRewardRedemptionPush(couponCode, title);
-                alert(`Reward redeemed!\n\nYour coupon code is: ${couponCode}`);
+            } catch (error) {
+                if (this.user?.uid === uid) alert(`Unable to redeem your reward: ${error.message}`);
+                return;
             }
+            if (this.user?.uid !== uid) return;
+            this.userData.points = redemption.balance;
+            this.userData.coupons = [...(this.userData.coupons || []), redemption.coupon];
+            await this.loadPointsHistory();
+            if (this.user?.uid !== uid) return;
+            await this.identifyOneSignalUser();
+            if (this.user?.uid !== uid) return;
+            this.showPersonalNotification('🎁 Your reward is ready', `Your coupon code is ${redemption.couponCode}. Show it when booking.`, 'reward', '/?view=loyalty');
+            await this.sendRewardRedemptionPush(redemption.couponCode, title);
+            if (this.user?.uid !== uid) return;
+            alert(`Reward redeemed!\n\nYour coupon code is: ${redemption.couponCode}`);
         },
 
         showCouponForRedemption(index) {
@@ -2620,6 +3062,7 @@ function pawApp() {
                 await clientRef.update({ coupons });
                 client.coupons = coupons;
                 if (clientUid === this.user.uid) this.userData.coupons = coupons;
+                await this.recordAdminActivity('coupon_redeemed', `Coupon ${coupons[couponIndex].code} marked used`, clientUid);
                 alert(`${coupons[couponIndex].code} is now marked used.`);
             } catch (err) {
                 alert('Unable to mark this coupon used: ' + err.message);
@@ -2634,23 +3077,31 @@ function pawApp() {
             if (!confirm(`Start the ${targetYear} Paw Status season for ${clientsToRoll.length} client(s)? Their status will be set from last year's qualifying points, and their new qualifying balance will begin at zero.`)) return;
 
             try {
-                await Promise.all(clientsToRoll.map(client => {
-                    const earnedStatus = this.tierKeyForPoints(client.yearlyPoints || 0);
-                    return db.collection('clients').doc(client.id).update({
-                        statusTier: earnedStatus,
-                        statusYear: targetYear,
-                        yearlyPoints: 0,
-                        qualifyingYear: targetYear
+                const rolledClients = (await Promise.all(clientsToRoll.map(async (client) => {
+                    const clientRef = doc(db.instance, 'clients', client.id);
+                    return runTransaction(db.instance, async (transaction) => {
+                        const snapshot = await transaction.get(clientRef);
+                        if (!snapshot.exists()) return null;
+                        const data = snapshot.data();
+                        if (Number(data.qualifyingYear || targetYear) >= targetYear) return null;
+                        const earnedStatus = this.tierKeyForPoints(data.yearlyPoints || 0);
+                        transaction.update(clientRef, {
+                            statusTier: earnedStatus,
+                            statusYear: targetYear,
+                            yearlyPoints: 0,
+                            qualifyingYear: targetYear
+                        });
+                        return { id: client.id, points: Number(data.points || 0), earnedStatus };
                     });
-                }));
+                }))).filter(Boolean);
                 // Delivery is best-effort: a successful status rollover must never be
                 // undone because a client has not opted into push notifications.
-                await Promise.allSettled(clientsToRoll.map(client => {
-                    const earnedStatus = this.tierKeyForPoints(client.yearlyPoints || 0);
-                    return this.sendPointUpdatePush(client.id, client.points || 0, this.getClientTier({ statusTier: earnedStatus }).name);
+                await Promise.allSettled(rolledClients.map(client => {
+                    return this.sendPointUpdatePush(client.id, client.points, this.getClientTier({ statusTier: client.earnedStatus }).name);
                 }));
+                if (rolledClients.length) await this.recordAdminActivity('status_rollover', `Started the ${targetYear} Paw Status season for ${rolledClients.length} client(s)`);
                 await this.fetchClientsList();
-                alert(`The ${targetYear} Paw Status season is ready.`);
+                alert(`The ${targetYear} Paw Status season is ready for ${rolledClients.length} client(s).`);
             } catch (err) {
                 alert('Unable to roll over member statuses: ' + err.message);
             }
@@ -2658,67 +3109,136 @@ function pawApp() {
 
         async updateClientPoints() {
             if (!this.adminForm.targetUid) return alert('Select a client.');
-
-            const targetRef = db.collection('clients').doc(this.adminForm.targetUid);
-            const doc = await targetRef.get();
-
-            if (!doc.exists) return alert('Client not found!');
-
-            const currentPts = doc.data().points || 0;
-            const currentLifetime = doc.data().lifetimePoints || currentPts;
+            const form = { ...this.adminForm };
             const currentProgramYear = this.tierSeasonYear;
-            const storedQualifyingYear = Number(doc.data().qualifyingYear || currentProgramYear);
-            const currentYearly = storedQualifyingYear === currentProgramYear ? Number(doc.data().yearlyPoints || 0) : 0;
-            const delta = parseInt(this.adminForm.pointsDelta || 0);
-            const newPts = currentPts + delta;
-            const newLifetime = delta > 0 ? currentLifetime + delta : currentLifetime;
-            const newYearly = this.adminForm.countsTowardStatus && delta > 0 ? currentYearly + delta : currentYearly;
-
-            const update = {
-                points: newPts,
-                lifetimePoints: newLifetime,
-                yearlyPoints: newYearly,
-                qualifyingYear: currentProgramYear
-            };
-            if (this.adminForm.overrideStatusTier) {
-                update.statusTier = this.adminForm.overrideStatusTier;
-                update.statusYear = currentProgramYear;
+            const delta = Number(form.pointsDelta ?? 0);
+            if (!Number.isSafeInteger(delta)) return alert('Enter a whole number of points.');
+            if (form.overrideStatusTier && !['bronze', 'silver', 'gold'].includes(form.overrideStatusTier)) {
+                return alert('Choose a valid Paw Status tier.');
             }
-            let issuedCoupon = null;
-            if (this.adminForm.couponTitle) {
-                issuedCoupon = {
-                    code: 'PAW-' + Math.random().toString(36).substring(2, 10).toUpperCase(),
-                    title: this.adminForm.couponTitle,
-                    used: false,
-                    createdAt: new Date().toISOString()
-                };
-                update.coupons = [...(doc.data().coupons || []), issuedCoupon];
+            const targetRef = doc(db.instance, 'clients', form.targetUid);
+            const historyRef = doc(collection(db.instance, 'clients', form.targetUid, 'points_history'));
+            let result;
+            try {
+                result = await runTransaction(db.instance, async (transaction) => {
+                    const snapshot = await transaction.get(targetRef);
+                    if (!snapshot.exists()) throw new Error('Client not found.');
+                    const data = snapshot.data();
+                    const currentPoints = Number(data.points || 0);
+                    const currentLifetime = Number(data.lifetimePoints ?? currentPoints);
+                    const storedQualifyingYear = Number(data.qualifyingYear || currentProgramYear);
+                    if (!Number.isSafeInteger(storedQualifyingYear) || storedQualifyingYear > currentProgramYear) {
+                        throw new Error('This client has an invalid future PawPoints season.');
+                    }
+                    const wasRolledOver = storedQualifyingYear < currentProgramYear;
+                    let currentYearly = wasRolledOver ? 0 : Number(data.yearlyPoints || 0);
+                    if (![currentPoints, currentLifetime, currentYearly].every(Number.isSafeInteger) ||
+                        currentPoints < 0 || currentLifetime < 0 || currentYearly < 0) {
+                        throw new Error('This client has an invalid point balance.');
+                    }
+                    const newPoints = currentPoints + delta;
+                    if (!Number.isSafeInteger(newPoints) || newPoints < 0) {
+                        throw new Error('The point adjustment cannot make the client balance negative.');
+                    }
+                    const newLifetime = delta > 0 ? currentLifetime + delta : currentLifetime;
+                    const newYearly = currentYearly + (form.countsTowardStatus && delta > 0 ? delta : 0);
+                    if (!Number.isSafeInteger(newLifetime) || !Number.isSafeInteger(newYearly)) {
+                        throw new Error('The point adjustment is too large to save.');
+                    }
+                    const update = {
+                        points: newPoints,
+                        lifetimePoints: newLifetime,
+                        yearlyPoints: newYearly,
+                        qualifyingYear: currentProgramYear
+                    };
+                    let rolledTier = '';
+                    if (wasRolledOver) {
+                        rolledTier = this.tierKeyForPoints(data.yearlyPoints || 0);
+                        update.statusTier = rolledTier;
+                        update.statusYear = currentProgramYear;
+                    }
+                    if (form.overrideStatusTier) {
+                        update.statusTier = form.overrideStatusTier;
+                        update.statusYear = currentProgramYear;
+                    }
+                    let issuedCoupon = null;
+                    const couponTitle = typeof form.couponTitle === 'string' ? form.couponTitle.trim() : '';
+                    if (couponTitle) {
+                        if (couponTitle.length > 120) throw new Error('Coupon titles must be 120 characters or fewer.');
+                        issuedCoupon = {
+                            code: createRandomCode('PAW-', 8),
+                            title: couponTitle,
+                            used: false,
+                            createdAt: new Date().toISOString()
+                        };
+                        update.coupons = [...(data.coupons || []), issuedCoupon];
+                    }
+                    transaction.update(targetRef, update);
+                    if (delta !== 0) {
+                        transaction.set(historyRef, {
+                            type: 'adjustment',
+                            delta,
+                            balance: newPoints,
+                            description: delta > 0 ? `Administrator added ${delta.toLocaleString()} points` : `Administrator adjusted points by ${delta.toLocaleString()}`,
+                            actorUid: this.user.uid,
+                            createdAt: serverTimestamp()
+                        });
+                    }
+                    return {
+                        newPoints,
+                        newLifetime,
+                        newYearly,
+                        issuedCoupon,
+                        statusTier: update.statusTier || data.statusTier,
+                        statusYear: update.statusYear || data.statusYear,
+                        wasRolledOver,
+                        rolledTier
+                    };
+                });
+            } catch (err) {
+                return alert('Unable to update client points: ' + err.message);
             }
-            await targetRef.update(update);
+            const { newPoints, newLifetime, newYearly, issuedCoupon } = result;
             if (issuedCoupon) {
-                await this.sendCouponPush(this.adminForm.targetUid, issuedCoupon, newPts);
-            } else if (delta !== 0 || this.adminForm.overrideStatusTier) {
+                await this.sendCouponPush(form.targetUid, issuedCoupon, newPoints);
+            } else if (delta !== 0 || form.overrideStatusTier) {
                 await this.sendPointUpdatePush(
-                    this.adminForm.targetUid,
-                    newPts,
-                    this.adminForm.overrideStatusTier ? this.getClientTier({ statusTier: this.adminForm.overrideStatusTier }).name : ''
+                    form.targetUid,
+                    newPoints,
+                    result.statusTier ? this.getClientTier({ statusTier: result.statusTier }).name : ''
                 );
             }
 
-            alert(`Updated client points and tier successfully!`);
+            const activityChanges = [];
+            if (delta !== 0) activityChanges.push(`PawPoints balance adjusted by ${delta.toLocaleString()}`);
+            if (form.overrideStatusTier) activityChanges.push(`Paw Status set to ${this.getClientTier({ statusTier: form.overrideStatusTier }).name}`);
+            if (issuedCoupon) activityChanges.push('a coupon was issued');
+            if (activityChanges.length) {
+                await this.recordAdminActivity('client_rewards_updated', `${activityChanges.join('; ')} for ${form.targetUid}`, form.targetUid);
+            }
 
-            if (this.adminForm.targetUid === this.user.uid) {
-                this.userData.points = newPts;
+            if (delta === 0 && form.overrideStatusTier) {
+                alert('Client Paw Status updated successfully.');
+            } else if (delta === 0 && issuedCoupon) {
+                alert('Coupon added successfully.');
+            } else {
+                alert('Client points and rewards updated successfully.');
+            }
+
+            if (form.targetUid === this.user?.uid) {
+                this.userData.points = newPoints;
                 this.userData.lifetimePoints = newLifetime;
                 this.userData.yearlyPoints = newYearly;
                 this.userData.qualifyingYear = currentProgramYear;
-                if (this.adminForm.overrideStatusTier) {
-                    this.userData.statusTier = this.adminForm.overrideStatusTier;
-                    this.userData.statusYear = currentProgramYear;
+                if (result.statusTier) {
+                    this.userData.statusTier = result.statusTier;
+                    this.userData.statusYear = result.statusYear || currentProgramYear;
                 }
                 await this.identifyOneSignalUser();
-                this.showPersonalNotification('🐾 Paw Points updated', `You now have ${newPts} Paw Points.`, 'points', '/?view=loyalty');
+                await this.loadPointsHistory();
+                this.showPersonalNotification('🐾 Paw Points updated', `You now have ${newPoints} Paw Points.`, 'points', '/?view=loyalty');
             }
+            await this.fetchClientsList();
 
             this.showAdminModal = false;
             this.adminForm = { targetUid: '', pointsDelta: 0, tipAmount: '', couponTitle: '', countsTowardStatus: true, overrideStatusTier: '' };
@@ -2732,9 +3252,7 @@ function pawApp() {
             }
             await auth.signOut();
             this.user = null;
-            this.userData = {};
-            this.isVerified = false;
-            this.pushEnabled = false;
+            this.resetAccountState();
         }
     }
 }

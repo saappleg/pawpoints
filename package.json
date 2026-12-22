@@ -1,14 +1,21 @@
 {
   "name": "petcarebysteven",
   "version": "1.0.0",
+  "engines": {
+    "node": ">=24.12.0"
+  },
   "scripts": {
     "build": "node scripts/build-assets.mjs",
     "build:css": "node scripts/build-assets.mjs css",
-    "build:js": "node scripts/build-assets.mjs js"
+    "build:js": "node scripts/build-assets.mjs js",
+    "test": "npm run test:app && npm run test:rules",
+    "test:app": "node --test tests/regressions.test.mjs",
+    "test:rules": "npx --yes firebase-tools@15.40.0 emulators:exec --only firestore --project demo-pawpoints-rules \"node --test tests/firestore-rules.test.mjs\""
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
     "esbuild": "^0.25.0",
-    "firebase": "12.17.1",
+    "firebase": "13.5.1",
     "tailwindcss": "^3.4.0"
   }
 }

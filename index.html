@@ -84,7 +84,7 @@
     <meta name="theme-color" content="#4f46e5">
 
     <!-- Compiled Local Tailwind CSS Output -->
-    <link rel="stylesheet" href="assets/styles.cc434cd052f5.min.css">
+    <link rel="stylesheet" href="assets/styles.088bb38d8497.min.css">
 
     <!-- OneSignal uses a separate, narrow-scope worker so it does not conflict with this PWA's offline worker. -->
     <script>
@@ -152,8 +152,30 @@
     </script>
 
     <!-- Versioned application bundle; Alpine starts only after pawApp is registered. -->
-    <script defer src="assets/app.07895ba2544a.min.js"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script defer src="assets/app.9cf4315db19c.min.js" onerror="window.showPortalLoadError('The client portal could not start. Refresh the page or contact Steven directly.')"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" onerror="window.showPortalLoadError('The client portal could not start. Refresh the page or contact Steven directly.')" onload="if (window.pawApp && window.Alpine) window.markPortalUiReady()"></script>
+    <script>
+        window.markPortalUiReady = function () {
+            const fallback = document.getElementById('portal-load-error');
+            const loading = document.getElementById('portal-loading');
+            if (fallback) fallback.hidden = true;
+            if (loading) loading.hidden = false;
+        };
+        window.showPortalLoadError = function (message) {
+            const fallback = document.getElementById('portal-load-error');
+            const status = document.getElementById('portal-load-error-message');
+            const loading = document.getElementById('portal-loading');
+            if (!fallback || !status) return;
+            status.textContent = message;
+            fallback.hidden = false;
+            if (loading) loading.hidden = true;
+        };
+        window.setTimeout(() => {
+            if (!window.pawApp || !window.Alpine) {
+                window.showPortalLoadError('The client portal is taking longer than expected to start. Refresh the page or contact Steven directly.');
+            }
+        }, 12000);
+    </script>
 
     <style>
         [x-cloak] { display: none !important; }
@@ -336,10 +358,20 @@
         }
 
         .header-actions { min-width: 0; }
-        .social-proof-toast { z-index: 1300; }
         .install-prompt { z-index: 1300; right: 1rem; bottom: 6rem; width: min(22rem, calc(100vw - 2rem)); }
 
         @media (max-width: 767px) {
+            .install-prompt {
+                right: auto;
+                bottom: max(0.25rem, env(safe-area-inset-bottom));
+                left: 0.75rem;
+                width: min(19rem, calc(100vw - 6.5rem));
+                padding: 0.625rem;
+            }
+            .install-prompt > div { gap: 0.5rem; }
+            .install-prompt > div > div:first-child { display: none; }
+            .install-prompt-actions { flex-wrap: nowrap; gap: 0.375rem; margin-top: 0.375rem !important; }
+            .install-prompt-actions button { min-height: 2.75rem; }
             main {
                 gap: 2rem !important;
                 padding-left: 0.875rem !important;
@@ -378,13 +410,6 @@
             .header-actions button {
                 min-height: 2.75rem;
                 justify-content: center;
-            }
-            .social-proof-toast {
-                right: 1rem;
-                bottom: 5.25rem;
-                left: auto;
-                max-width: min(20rem, calc(100vw - 2rem));
-                padding: 0.75rem;
             }
             .profile-modal-dialog {
                 right: 0.75rem;
@@ -462,7 +487,7 @@
         <div class="rainbow-top-bar sticky top-0 z-40"></div>
         <header x-ref="siteHeader" class="bg-white dark:bg-gray-800 shadow-sm border-b border-gray-200 dark:border-gray-700">
             <div class="site-header-content max-w-5xl mx-auto px-4 py-3 flex justify-between items-center">
-                <div class="header-brand flex items-center space-x-3 cursor-pointer" @click="currentView = 'home'">
+                <a href="/" @click.prevent="currentView = 'home'" aria-label="Pet Care by Steven home" class="header-brand flex items-center space-x-3 text-left no-underline">
                     <div class="h-12 w-12 shrink-0 transition-transform hover:scale-105">
                         <img src="android-chrome-192x192.webp" alt="Pet Care by Steven Logo" width="48" height="48" style="aspect-ratio: 1 / 1;" fetchpriority="high" decoding="async" class="w-full h-full object-cover rounded-full shadow-sm" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2264%22 height=%2264%22><text y=%2250%22 font-size=%2240%22>🐾</text></svg>'">
                     </div>
@@ -470,7 +495,7 @@
                         <h1 class="font-bold text-lg leading-tight text-gray-900 dark:text-white">Pet Care by Steven</h1>
                         <p class="text-xs text-gray-500 dark:text-gray-400">Professional Pet Sitting & Dog Walking</p>
                     </div>
-                </div>
+                </a>
 
                 <nav class="hidden md:flex items-center space-x-1 bg-gray-100 dark:bg-gray-700/60 p-1 rounded-xl">
                     <button @click="currentView = 'home'" aria-label="Home" :class="currentView === 'home' ? 'bg-white dark:bg-gray-800 text-brand-600 dark:text-brand-400 shadow-sm' : 'text-gray-600 dark:text-slate-200 hover:text-gray-900 dark:hover:text-white'" class="px-4 py-1.5 rounded-lg text-xs font-bold transition">
@@ -509,23 +534,42 @@
                 </div>
             </div>
             <div class="flex md:hidden border-t border-gray-100 dark:border-gray-700/50 bg-gray-50/80 dark:bg-gray-800/80 px-4 py-2 justify-around text-xs font-bold">
-                <button @click="currentView = 'home'" aria-label="Home" :class="currentView === 'home' ? 'text-brand-600 dark:text-brand-400 underline underline-offset-4' : 'text-gray-500 dark:text-slate-300'">
+                <button @click="currentView = 'home'" aria-label="Home" :class="currentView === 'home' ? 'text-brand-600 dark:text-brand-400 underline underline-offset-4' : 'text-gray-500 dark:text-slate-300'" class="min-h-11 flex-1 px-2">
                     🏠 Home
                 </button>
-                <button @click="currentView = 'loyalty'" aria-label="Paw Points Portal" :class="currentView === 'loyalty' ? 'text-brand-600 dark:text-brand-400 underline underline-offset-4' : 'text-gray-500 dark:text-slate-300'">
+                <button @click="currentView = 'loyalty'" aria-label="Paw Points Portal" :class="currentView === 'loyalty' ? 'text-brand-600 dark:text-brand-400 underline underline-offset-4' : 'text-gray-500 dark:text-slate-300'" class="min-h-11 flex-1 px-2">
                     🐾 Paw Points
                 </button>
-                <button @click="currentView = 'guide'" aria-label="Local Trails Guide" :class="currentView === 'guide' ? 'text-brand-600 dark:text-brand-400 underline underline-offset-4' : 'text-gray-500 dark:text-slate-300'">
+                <button @click="currentView = 'guide'" aria-label="Local Trails Guide" :class="currentView === 'guide' ? 'text-brand-600 dark:text-brand-400 underline underline-offset-4' : 'text-gray-500 dark:text-slate-300'" class="min-h-11 flex-1 px-2">
                     🌳 Trails
                 </button>
             </div>
         </header>
 
         <main class="flex flex-col flex-grow max-w-5xl w-full mx-auto p-4 md:p-6 pb-20 space-y-12">
-            <div x-show="loading" class="text-center py-20">
+            <div id="portal-loading" x-show="loading" class="text-center py-20">
                 <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-brand-600 border-t-transparent"></div>
                 <p class="text-sm text-gray-500 dark:text-gray-400 mt-2">Loading Pet Care Portal...</p>
             </div>
+            <section id="portal-load-error" hidden class="mx-auto w-full max-w-2xl border border-amber-300 bg-amber-50 p-6 text-center text-slate-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-slate-100" aria-labelledby="portal-load-error-title" role="alert">
+                <h1 id="portal-load-error-title" class="text-xl font-extrabold">The client portal is unavailable</h1>
+                <p id="portal-load-error-message" class="mt-2 text-sm leading-6">Refresh the page or contact Steven directly.</p>
+                <div class="mt-4 flex flex-wrap justify-center gap-3">
+                    <button type="button" onclick="window.location.reload()" class="min-h-11 rounded-lg bg-brand-700 px-5 py-2 text-sm font-bold text-white hover:bg-brand-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700">Refresh page</button>
+                    <a href="https://www.personalwalkies.com/company/gvyNdU6CsuV02d5LPZa1" class="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-5 py-2 text-sm font-bold text-slate-900 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 dark:border-slate-600 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800">Open booking portal</a>
+                    <a href="https://wa.me/15133025418" class="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-5 py-2 text-sm font-bold text-slate-900 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 dark:border-slate-600 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800">Message Steven</a>
+                </div>
+            </section>
+            <noscript>
+                <section class="mx-auto w-full max-w-2xl border border-slate-300 bg-white p-6 text-center text-slate-900">
+                    <h1 class="text-xl font-extrabold">JavaScript is required for the client portal</h1>
+                    <p class="mt-2 text-sm leading-6">You can still request care through the booking portal or contact Steven directly.</p>
+                    <div class="mt-4 flex flex-wrap justify-center gap-3">
+                        <a href="https://www.personalwalkies.com/company/gvyNdU6CsuV02d5LPZa1" class="inline-flex min-h-11 items-center rounded-lg bg-brand-700 px-5 py-2 text-sm font-bold text-white">Open booking portal</a>
+                        <a href="https://wa.me/15133025418" class="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-5 py-2 text-sm font-bold text-slate-900">Message Steven</a>
+                    </div>
+                </section>
+            </noscript>
 
             <!-- HOME VIEW -->
             <template x-if="!loading && currentView === 'home'">
@@ -533,7 +577,7 @@
                 <section class="rainbow-frame shadow-xl">
                     <div class="rainbow-frame-inner bg-indigo-600 dark:bg-[#111827] text-white p-8 md:p-12 relative flex flex-col md:flex-row items-center justify-between gap-8 border border-transparent dark:border-gray-800 transition-colors">
                         <div class="space-y-4 max-w-xl text-center md:text-left z-10">
-                            <span class="bg-indigo-800 text-white border border-indigo-300/60 text-[11px] font-extrabold uppercase tracking-widest px-3 py-1 rounded-full">Trusted Local Pet Sitting</span>
+                            <span class="inline-block text-[11px] font-bold uppercase tracking-wider text-white">Trusted Local Pet Sitting</span>
                             <h2 class="text-3xl md:text-5xl font-black leading-tight text-white">Pet Care by Steven: Dedicated In-Home Sitting & Dog Walking</h2>
                             <p class="text-indigo-100 dark:text-gray-300 text-sm md:text-base leading-relaxed">
                                 Welcome to Pet Care by Steven! We provide reliable, experienced, and loving pet sitting and dog walking services tailored to your pet's exact schedule and routine.
@@ -558,6 +602,33 @@
                 <section x-show="seasonalNotice.active" x-cloak class="bg-amber-50 dark:bg-amber-950/20 border border-amber-300 dark:border-amber-800 p-5 rounded-3xl shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div><span class="text-[10px] font-black uppercase tracking-widest text-amber-800 dark:text-amber-300">Availability update</span><h2 class="mt-1 text-lg font-extrabold text-amber-950 dark:text-amber-100" x-text="seasonalNotice.title"></h2><p class="mt-1 text-xs leading-relaxed text-amber-900 dark:text-amber-200" x-text="seasonalNotice.message"></p></div>
                     <a href="#care-plan" class="shrink-0 rounded-xl bg-amber-800 hover:bg-amber-900 px-4 py-2.5 text-center text-xs font-bold text-white transition">Check availability</a>
+                </section>
+
+                <section id="availability-calendar" aria-labelledby="availability-calendar-title" class="bg-white dark:bg-[#111827] border border-gray-100 dark:border-gray-800 p-6 md:p-8 rounded-3xl shadow-xl space-y-4">
+                    <header class="border-b border-gray-200 dark:border-gray-800 pb-4">
+                        <h2 id="availability-calendar-title" class="text-xl font-extrabold text-gray-900 dark:text-white">Upcoming availability</h2>
+                        <p class="mt-1 text-sm leading-6 text-gray-600 dark:text-gray-300">These dates are informational. A visit is confirmed only after Steven accepts your request.</p>
+                    </header>
+                    <p x-show="availabilityLoading" role="status" aria-live="polite" class="py-4 text-sm text-gray-600 dark:text-gray-300">Loading available dates…</p>
+                    <div x-show="!availabilityLoading && availabilityError" x-cloak role="alert" class="border-l-4 border-red-600 bg-red-50 p-4 text-sm text-red-900 dark:border-red-400 dark:bg-red-950/30 dark:text-red-100">
+                        <p>Upcoming availability could not be loaded.</p>
+                        <button type="button" @click="loadAvailabilityDays()" class="mt-2 min-h-11 rounded-lg border border-red-300 px-4 py-2 font-bold hover:bg-red-100 dark:border-red-700 dark:hover:bg-red-900/40">Try again</button>
+                    </div>
+                    <div x-show="!availabilityLoading && !availabilityError && availabilityDays.length === 0" x-cloak class="py-4 text-sm text-gray-600 dark:text-gray-300">
+                        <p>No dates are listed right now. You can still ask about the dates you need.</p>
+                        <a href="#care-plan" class="mt-3 inline-flex min-h-11 items-center rounded-lg bg-brand-600 px-4 py-2 text-sm font-bold text-white hover:bg-brand-700">Request a care plan</a>
+                    </div>
+                    <ul x-show="!availabilityLoading && !availabilityError && availabilityDays.length > 0" x-cloak class="divide-y divide-gray-200 dark:divide-gray-800" aria-label="Upcoming service availability dates">
+                        <template x-for="day in availabilityDays" :key="day.date">
+                            <li class="flex flex-col gap-2 py-4 sm:flex-row sm:items-start sm:justify-between">
+                                <div>
+                                    <time class="font-bold text-gray-900 dark:text-white" :datetime="day.date" x-text="new Date(day.date + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })"></time>
+                                    <p x-show="day.note" x-text="day.note" class="mt-1 max-w-prose text-sm leading-6 text-gray-600 dark:text-gray-300"></p>
+                                </div>
+                                <span class="w-fit rounded-lg border px-3 py-1.5 text-xs font-bold" :class="day.status === 'available' ? 'border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-100' : (day.status === 'limited' ? 'border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100' : 'border-gray-300 bg-gray-100 text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200')" x-text="day.status === 'available' ? 'Available' : (day.status === 'limited' ? 'Limited availability' : 'Unavailable')"></span>
+                            </li>
+                        </template>
+                    </ul>
                 </section>
 
                 <section class="bg-white dark:bg-[#111827] border border-gray-100 dark:border-gray-800 p-8 rounded-3xl shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
@@ -663,9 +734,9 @@
                         <p class="care-plan-prep-muted text-[11px] mt-1">Pet type and count · dates needed · your city/ZIP · care routine or medication notes</p>
                     </div>
                     <form @submit.prevent="submitCarePlanRequest()" class="max-w-3xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <input type="text" x-model.trim="carePlanForm.name" required autocomplete="name" placeholder="Your name" aria-label="Your name" class="w-full px-4 py-3.5 rounded-2xl border border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-sm outline-none focus:ring-2 focus:ring-brand-500">
-                        <input type="email" x-model.trim="carePlanForm.email" required autocomplete="email" placeholder="Email address" aria-label="Email address" class="w-full px-4 py-3.5 rounded-2xl border border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-sm outline-none focus:ring-2 focus:ring-brand-500">
-                        <input type="tel" x-model.trim="carePlanForm.phone" required autocomplete="tel" placeholder="Phone number" aria-label="Phone number" class="w-full px-4 py-3.5 rounded-2xl border border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+                        <input type="text" x-model.trim="carePlanForm.name" required minlength="1" maxlength="100" autocomplete="name" placeholder="Your name" aria-label="Your name" class="w-full px-4 py-3.5 rounded-2xl border border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+                        <input type="email" x-model.trim="carePlanForm.email" required minlength="3" maxlength="254" autocomplete="email" placeholder="Email address" aria-label="Email address" class="w-full px-4 py-3.5 rounded-2xl border border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+                        <input type="tel" x-model.trim="carePlanForm.phone" required minlength="7" maxlength="40" autocomplete="tel" placeholder="Phone number" aria-label="Phone number" class="w-full px-4 py-3.5 rounded-2xl border border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-sm outline-none focus:ring-2 focus:ring-brand-500">
                         <select x-model="carePlanForm.source" aria-label="How did you find us" class="w-full px-4 py-3.5 rounded-2xl border border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-sm outline-none focus:ring-2 focus:ring-brand-500">
                             <option value="">How did you find us?</option>
                             <option>Google Search</option>
@@ -673,7 +744,7 @@
                             <option>Social Media</option>
                             <option>Other</option>
                         </select>
-                        <textarea x-model.trim="carePlanForm.details" required rows="4" placeholder="Tell us about your pets, needed services, and preferred timeline" aria-label="Pet care request details" class="w-full px-4 py-3.5 rounded-2xl border border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-sm outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+                        <textarea x-model.trim="carePlanForm.details" required minlength="8" maxlength="2000" rows="4" placeholder="Tell us about your pets, needed services, and preferred timeline" aria-label="Pet care request details" class="w-full px-4 py-3.5 rounded-2xl border border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-sm outline-none focus:ring-2 focus:ring-brand-500"></textarea>
                         <input type="text" x-model="carePlanForm.honey" tabindex="-1" autocomplete="off" aria-hidden="true" class="hidden">
                         <div x-show="carePlanStatus.success" x-cloak class="md:col-span-2 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 rounded-2xl p-5 text-left space-y-2" aria-live="polite">
                             <p class="font-extrabold text-emerald-950 dark:text-emerald-100">✓ Your care-plan request is received.</p>
@@ -681,7 +752,7 @@
                             <p class="text-[11px] text-emerald-800 dark:text-emerald-300">For a pet-care emergency, please contact Steven directly.</p>
                         </div>
                         <p x-show="carePlanStatus.message && !carePlanStatus.success" x-text="carePlanStatus.message" class="md:col-span-2 text-sm font-semibold text-red-600 dark:text-red-400" aria-live="polite"></p>
-                        <button type="submit" :disabled="carePlanStatus.submitting" class="h-14 self-start bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white font-bold px-6 rounded-2xl transition shadow-md">
+                        <button type="submit" :disabled="carePlanStatus.submitting" class="h-14 self-start bg-brand-600 hover:bg-brand-700 disabled:bg-brand-700 disabled:opacity-100 text-white font-bold px-6 rounded-2xl transition shadow-md">
                             <span x-text="carePlanStatus.submitting ? 'Sending…' : 'Send Care Plan Request'"></span>
                         </button>
                         <p class="md:col-span-2 text-[11px] text-gray-500 dark:text-gray-400 leading-relaxed">For pet-care emergencies, availability is usually 24/7. Non-emergency messages are generally answered between 7:00 AM and 12:00 AM EST; please allow time for a response outside those hours.</p>
@@ -887,6 +958,7 @@
                         <div class="relative">
                             <input 
                                 type="text" 
+                                maxlength="200"
                                 x-model="zipInput" 
                                 @input.debounce.650ms="checkServiceArea()"
                                 placeholder="Start typing City or Zip (e.g., Felicity, 45120, 47250)" 
@@ -1067,7 +1139,7 @@
                 <template x-if="user && isVerified">
                     <div class="space-y-6">
                         <template x-if="petBirthdayAlert || isFirstVisitCompleted">
-                            <div class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white p-5 rounded-3xl shadow-md flex items-center justify-between gap-4 text-sm">
+                            <div class="bg-brand-700 text-white p-5 rounded-3xl shadow-md flex items-center justify-between gap-4 text-sm">
                                 <div class="flex items-center gap-4">
                                     <span class="text-3xl">🎉</span>
                                     <div>
@@ -1145,7 +1217,7 @@
                                     <span class="text-brand-600 dark:text-brand-400" x-text="tierProgress.nextTierText"></span>
                                 </div>
                                 <div class="w-full bg-gray-100 dark:bg-gray-800 h-3 rounded-full overflow-hidden p-0.5 border border-gray-200 dark:border-gray-700">
-                                    <div class="bg-gradient-to-r from-brand-500 to-emerald-400 h-full rounded-full transition-all duration-500" :style="`width: ${tierProgress.percentage}%`"></div>
+                                    <div class="bg-brand-600 h-full rounded-full transition-all duration-150" :style="`width: ${tierProgress.percentage}%`"></div>
                                 </div>
                                 <p class="text-[11px] text-gray-500 dark:text-slate-400 italic" x-text="tierProgress.description"></p>
                             </div>
@@ -1541,6 +1613,71 @@
                         </div>
                     </div>
                 </template>
+                <section x-data="{
+                    formatTimestamp(value) {
+                        try {
+                            const date = value && typeof value.toDate === 'function' ? value.toDate() : new Date(value);
+                            return Number.isNaN(date.getTime()) ? 'Date unavailable' : date.toLocaleString();
+                        } catch {
+                            return 'Date unavailable';
+                        }
+                    }
+                }" x-init="loadPointsHistory()" aria-labelledby="points-history-title" class="bg-white dark:bg-[#111827] border border-gray-100 dark:border-gray-800 p-6 md:p-8 rounded-3xl shadow-xl space-y-4">
+                    <header class="border-b border-gray-200 dark:border-gray-800 pb-4">
+                        <h2 id="points-history-title" class="text-lg font-extrabold text-gray-900 dark:text-white">PawPoints activity</h2>
+                        <p class="mt-1 text-sm leading-6 text-gray-600 dark:text-gray-300">A dated record of points earned, adjusted, and redeemed.</p>
+                    </header>
+                    <p x-show="pointsHistoryLoading" role="status" aria-live="polite" class="py-3 text-sm text-gray-600 dark:text-gray-300">Loading points activity…</p>
+                    <div x-show="!pointsHistoryLoading && pointsHistoryError" x-cloak role="alert" class="border-l-4 border-red-600 bg-red-50 p-4 text-sm text-red-900 dark:border-red-400 dark:bg-red-950/30 dark:text-red-100">
+                        <p>Points activity could not be loaded.</p>
+                        <button type="button" @click="loadPointsHistory()" class="mt-2 min-h-11 rounded-lg border border-red-300 px-4 py-2 font-bold hover:bg-red-100 dark:border-red-700 dark:hover:bg-red-900/40">Try again</button>
+                    </div>
+                    <p x-show="!pointsHistoryLoading && !pointsHistoryError && pointsHistory.length === 0" x-cloak class="py-3 text-sm text-gray-600 dark:text-gray-300">No PawPoints activity has been recorded yet.</p>
+                    <ol x-show="!pointsHistoryLoading && !pointsHistoryError && pointsHistory.length > 0" x-cloak class="divide-y divide-gray-200 dark:divide-gray-800" aria-label="PawPoints transaction history">
+                        <template x-for="entry in pointsHistory" :key="entry.id">
+                            <li class="flex flex-col gap-2 py-4 sm:flex-row sm:items-start sm:justify-between">
+                                <div class="min-w-0">
+                                    <p class="font-bold text-gray-900 dark:text-white" x-text="entry.description || entry.type || 'PawPoints update'"></p>
+                                    <time class="mt-1 block text-xs text-gray-600 dark:text-gray-300" x-text="formatTimestamp(entry.createdAt)"></time>
+                                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400" x-text="Number.isFinite(Number(entry.balance)) ? 'Balance after this entry: ' + Number(entry.balance).toLocaleString() + ' points' : 'Balance unavailable'"></p>
+                                </div>
+                                <span class="w-fit rounded-lg border px-3 py-1.5 text-sm font-extrabold" :class="Number(entry.delta) >= 0 ? 'border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-100' : 'border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100'" x-text="Number.isFinite(Number(entry.delta)) ? (Number(entry.delta) > 0 ? '+' : '') + Number(entry.delta).toLocaleString() + ' points' : 'Points unavailable'"></span>
+                            </li>
+                        </template>
+                    </ol>
+                </section>
+
+                <section aria-labelledby="notification-preferences-title" class="bg-white dark:bg-[#111827] border border-gray-100 dark:border-gray-800 p-6 md:p-8 rounded-3xl shadow-xl space-y-4">
+                    <header class="border-b border-gray-200 dark:border-gray-800 pb-4">
+                        <h2 id="notification-preferences-title" class="text-lg font-extrabold text-gray-900 dark:text-white">Notification preferences</h2>
+                        <p class="mt-1 text-sm leading-6 text-gray-600 dark:text-gray-300">Choose the kinds of updates you want to receive. Your browser settings still control whether push alerts can appear.</p>
+                    </header>
+                    <form x-data="{ saveState: 'idle', saveError: '' }" @submit.prevent="saveState = 'saving'; saveError = ''; saveNotificationPreferences().then(() => saveState = 'saved').catch((error) => { saveState = 'error'; saveError = error?.message || 'Preferences could not be saved. Please try again.'; })" class="space-y-4">
+                        <fieldset :disabled="saveState === 'saving'" @change="saveState = 'idle'; saveError = ''" class="space-y-2">
+                            <legend class="sr-only">Notification categories</legend>
+                            <label class="flex min-h-11 items-center gap-3 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-800 dark:border-gray-700 dark:text-gray-100">
+                                <input type="checkbox" x-model="userData.notificationPreferences.booking" class="h-5 w-5 rounded border-gray-300 text-brand-600 focus:ring-brand-500">
+                                <span>Booking reminders and visit updates</span>
+                            </label>
+                            <label class="flex min-h-11 items-center gap-3 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-800 dark:border-gray-700 dark:text-gray-100">
+                                <input type="checkbox" x-model="userData.notificationPreferences.rewards" class="h-5 w-5 rounded border-gray-300 text-brand-600 focus:ring-brand-500">
+                                <span>PawPoints, referrals, and available rewards</span>
+                            </label>
+                            <label class="flex min-h-11 items-center gap-3 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-800 dark:border-gray-700 dark:text-gray-100">
+                                <input type="checkbox" x-model="userData.notificationPreferences.service" class="h-5 w-5 rounded border-gray-300 text-brand-600 focus:ring-brand-500">
+                                <span>Service changes and availability updates</span>
+                            </label>
+                            <label class="flex min-h-11 items-center gap-3 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-800 dark:border-gray-700 dark:text-gray-100">
+                                <input type="checkbox" x-model="userData.notificationPreferences.marketing" class="h-5 w-5 rounded border-gray-300 text-brand-600 focus:ring-brand-500">
+                                <span>Offers and occasional promotions</span>
+                            </label>
+                        </fieldset>
+                        <p x-show="saveState === 'saving'" role="status" aria-live="polite" class="text-sm text-gray-600 dark:text-gray-300">Saving preferences…</p>
+                        <p x-show="saveState === 'saved'" role="status" aria-live="polite" class="text-sm font-semibold text-emerald-800 dark:text-emerald-200">Preferences saved.</p>
+                        <p x-show="saveState === 'error'" x-text="saveError" role="alert" class="text-sm font-semibold text-red-800 dark:text-red-200"></p>
+                        <button type="submit" :disabled="saveState === 'saving'" class="min-h-11 w-full rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-700 disabled:cursor-wait disabled:bg-brand-700 disabled:opacity-100 sm:w-auto" x-text="saveState === 'saving' ? 'Saving…' : 'Save notification preferences'"></button>
+                    </form>
+                </section>
             </div>
             </template>
 
@@ -1571,7 +1708,7 @@
                     <!-- Trails Grid -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <template x-for="trail in communityTrails" :key="trail.id">
-                            <div @click="openTrailComments(trail)" class="bg-gray-50 dark:bg-[#0d1117] border dark:border-gray-800 p-5 rounded-2xl space-y-3 shadow-sm flex flex-col justify-between cursor-pointer hover:border-brand-400 dark:hover:border-brand-500 transition">
+                            <article class="bg-gray-50 dark:bg-[#0d1117] border dark:border-gray-800 p-5 rounded-2xl space-y-3 shadow-sm flex flex-col hover:border-brand-400 dark:hover:border-brand-500 transition">
                                 <div class="space-y-2">
                                     <div class="flex justify-between items-start">
                                         <h3 class="font-bold text-base text-gray-900 dark:text-white" x-text="trail.title"></h3>
@@ -1584,7 +1721,7 @@
                                     <div class="flex justify-between items-center pt-3 border-t dark:border-gray-800 text-[11px] text-gray-400 mt-2">
                                         <span x-text="`Submitted by: ${trail.author || 'Local Pet Owner'}`"></span>
                                         <div class="flex items-center gap-3">
-                                            <span class="text-brand-600 dark:text-brand-400 font-bold">💬 Discuss</span>
+                                            <button type="button" @click="openTrailComments(trail)" class="min-h-11 px-1 text-brand-600 dark:text-brand-400 font-bold hover:underline">💬 Discuss</button>
                                             <span class="text-emerald-600 dark:text-emerald-400 font-bold" x-text="trailAmenitiesLabel(trail)"></span>
                                             <button @click.stop="focusTrailMap(trail)" class="text-brand-600 dark:text-brand-400 font-bold hover:underline">Map</button>
                                             <button x-show="user" @click.stop="toggleSavedTrail(trail.id)" class="font-bold" :class="isTrailSaved(trail.id) ? 'text-amber-600 dark:text-amber-400' : 'text-gray-400 hover:text-amber-500'" x-text="isTrailSaved(trail.id) ? '★ Saved' : '☆ Save'"></button>
@@ -1596,7 +1733,7 @@
                                             <button x-show="user" @click.stop="openTrailReport(trail)" class="text-gray-400 hover:text-red-500 font-bold">Flag</button>
                                         </div>
                                     </div>
-                            </div>
+                            </article>
                         </template>
                     </div>
                 </div>
@@ -1606,22 +1743,22 @@
 
         <!-- SUBMIT TRAIL MODAL -->
         <template x-if="showAddTrailModal">
-        <div class="trail-submission-modal fixed inset-0 bg-black/75 flex items-center justify-center p-4">
-            <div @click.away="showAddTrailModal = false" class="trail-submission-dialog bg-white dark:bg-[#111827] max-w-md w-full p-6 md:p-8 rounded-3xl shadow-xl space-y-4 border dark:border-gray-800">
+        <div @click.self="showAddTrailModal = false" class="trail-submission-modal fixed inset-0 bg-black/75 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="modal-trail-submit-title">
+            <div class="trail-submission-dialog bg-white dark:bg-[#111827] max-w-md w-full p-6 md:p-8 rounded-3xl shadow-xl space-y-4 border dark:border-gray-800">
                 <div class="flex justify-between items-center border-b dark:border-gray-800 pb-3">
-                    <h2 class="font-bold text-lg text-gray-900 dark:text-white">Submit a Walking Trail</h2>
-                    <button @click="showAddTrailModal = false" class="text-gray-400 hover:text-gray-600 text-sm font-bold bg-gray-100 dark:bg-gray-800 px-3 py-1 rounded-xl">✕</button>
+                    <h2 id="modal-trail-submit-title" class="font-bold text-lg text-gray-900 dark:text-white">Submit a Walking Trail</h2>
+                    <button data-dialog-close @click="showAddTrailModal = false" class="text-gray-400 hover:text-gray-600 text-sm font-bold bg-gray-100 dark:bg-gray-800 px-3 py-1 rounded-xl">✕</button>
                 </div>
 
                 <form @submit.prevent="submitNewTrail()" class="space-y-3 text-xs">
                     <div>
-                        <label class="block font-bold text-gray-700 dark:text-gray-300 mb-1">Trail or Park Name</label>
-                        <input type="text" x-model="newTrailForm.title" placeholder="e.g. Mount Airy Forest Trails" required class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 outline-none">
+                        <label for="new-trail-title" class="block font-bold text-gray-700 dark:text-gray-300 mb-1">Trail or Park Name</label>
+                        <input id="new-trail-title" type="text" x-model="newTrailForm.title" placeholder="e.g. Mount Airy Forest Trails" required class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 outline-none">
                     </div>
                     <div>
-                        <label class="block font-bold text-gray-700 dark:text-gray-300 mb-1">Trail address or city</label>
+                        <label for="new-trail-location" class="block font-bold text-gray-700 dark:text-gray-300 mb-1">Trail address or city</label>
                         <div class="flex gap-2">
-                            <input type="text" x-model="newTrailForm.location" @input.debounce.1500ms="findTrailLocation()" @change="findTrailLocation()" placeholder="e.g. 2970 Westwood Northern Blvd, Cincinnati, OH" required class="min-w-0 flex-1 px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 outline-none">
+                            <input id="new-trail-location" type="text" x-model="newTrailForm.location" @input.debounce.1500ms="findTrailLocation()" @change="findTrailLocation()" placeholder="e.g. 2970 Westwood Northern Blvd, Cincinnati, OH" required class="min-w-0 flex-1 px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 outline-none">
                             <button type="button" @click="findTrailLocation(true)" class="px-3 py-2 bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-100 font-bold rounded-lg whitespace-nowrap">Locate</button>
                         </div>
                         <p x-show="trailLocationStatus" x-text="trailLocationStatus" :class="newTrailForm.lat !== null ? 'text-emerald-700 dark:text-emerald-300' : 'text-gray-500 dark:text-gray-400'" class="text-[10px] mt-1 font-semibold" aria-live="polite"></p>
@@ -1635,12 +1772,12 @@
                         <p x-show="newTrailForm.lat !== null" x-cloak class="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">✓ Map location selected</p>
                     </div>
                     <div>
-                        <label class="block font-bold text-gray-700 dark:text-gray-300 mb-1">Description & Tips</label>
-                        <textarea x-model="newTrailForm.description" rows="3" placeholder="Shaded paths, great creeks, quiet on weekdays..." required class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 outline-none"></textarea>
+                        <label for="new-trail-description" class="block font-bold text-gray-700 dark:text-gray-300 mb-1">Description & Tips</label>
+                        <textarea id="new-trail-description" x-model="newTrailForm.description" rows="3" placeholder="Shaded paths, great creeks, quiet on weekdays..." required class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 outline-none"></textarea>
                     </div>
                     <div>
-                        <label class="block font-bold text-gray-700 dark:text-gray-300 mb-1">Pet access</label>
-                        <select x-model="newTrailForm.petFriendly" class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 outline-none">
+                        <label for="new-trail-pet-access" class="block font-bold text-gray-700 dark:text-gray-300 mb-1">Pet access</label>
+                        <select id="new-trail-pet-access" x-model="newTrailForm.petFriendly" class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 outline-none">
                             <option value="Dog friendly">Dog friendly</option>
                             <option value="Dogs welcome on leash">Dogs welcome on leash</option>
                             <option value="Off-leash area available">Off-leash area available</option>
@@ -1660,7 +1797,8 @@
                             <label class="flex items-center gap-2"><input type="checkbox" value="Benches" x-model="newTrailForm.amenities"> Benches</label>
                             <label class="flex items-center gap-2"><input type="checkbox" value="Fenced area" x-model="newTrailForm.amenities"> Fenced area</label>
                         </div>
-                        <input type="text" x-model="newTrailForm.otherAmenities" placeholder="Other amenity (optional)" class="w-full mt-3 px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 outline-none">
+                        <label for="new-trail-other-amenity" class="block font-bold text-gray-700 dark:text-gray-300 mt-3 mb-1">Other amenity (optional)</label>
+                        <input id="new-trail-other-amenity" type="text" x-model="newTrailForm.otherAmenities" placeholder="e.g. Dog waste station" class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 outline-none">
                     </fieldset>
                     <fieldset>
                         <legend class="block font-bold text-gray-700 dark:text-gray-300 mb-2">Safety notes</legend>
@@ -1670,7 +1808,8 @@
                             <label class="flex items-center gap-2"><input type="checkbox" value="Water hazard" x-model="newTrailForm.safety"> Water hazard</label>
                             <label class="flex items-center gap-2"><input type="checkbox" value="Seasonal mud" x-model="newTrailForm.safety"> Seasonal mud</label>
                         </div>
-                        <select x-model="newTrailForm.bestTime" class="w-full mt-3 px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 outline-none">
+                        <label for="new-trail-best-time" class="block font-bold text-gray-700 dark:text-gray-300 mt-3 mb-1">Best time to visit <span class="font-normal text-gray-500">(optional)</span></label>
+                        <select id="new-trail-best-time" x-model="newTrailForm.bestTime" class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 outline-none">
                             <option value="">Best time to visit (optional)</option>
                             <option>Early morning</option><option>Midday</option><option>Evening</option><option>Weekdays</option><option>Weekends</option>
                         </select>
@@ -1685,11 +1824,11 @@
 
         <!-- TRAIL DISCUSSION MODAL -->
         <template x-if="showTrailCommentsModal">
-        <div class="trail-submission-modal fixed inset-0 bg-black/75 flex items-center justify-center p-4">
+        <div class="trail-submission-modal fixed inset-0 bg-black/75 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="modal-trail-comments-title">
             <div @click.away="showTrailCommentsModal = false" class="trail-submission-dialog bg-white dark:bg-[#111827] max-w-lg w-full p-6 md:p-8 rounded-3xl shadow-xl space-y-4 border dark:border-gray-800">
                 <div class="flex justify-between items-start border-b dark:border-gray-800 pb-3 gap-3">
-                    <div><p class="text-[10px] uppercase font-black tracking-widest text-brand-600 dark:text-brand-400">Trail discussion</p><h2 class="font-bold text-lg text-gray-900 dark:text-white" x-text="selectedTrail?.title || 'Trail comments'"></h2></div>
-                    <button @click="showTrailCommentsModal = false" aria-label="Close trail comments" class="text-gray-400 hover:text-gray-600 text-sm font-bold bg-gray-100 dark:bg-gray-800 px-3 py-1 rounded-xl">✕</button>
+                    <div><p class="text-[10px] uppercase font-black tracking-widest text-brand-600 dark:text-brand-400">Trail discussion</p><h2 id="modal-trail-comments-title" class="font-bold text-lg text-gray-900 dark:text-white" x-text="selectedTrail?.title || 'Trail comments'"></h2></div>
+                    <button data-dialog-close @click="showTrailCommentsModal = false" aria-label="Close trail comments" class="text-gray-400 hover:text-gray-600 text-sm font-bold bg-gray-100 dark:bg-gray-800 px-3 py-1 rounded-xl">✕</button>
                 </div>
                 <div class="max-h-64 overflow-y-auto space-y-3 pr-1">
                     <template x-for="comment in trailComments" :key="comment.id">
@@ -1717,13 +1856,15 @@
 
         <!-- TRAIL REPORT MODAL -->
         <template x-if="showTrailReportModal">
-        <div class="trail-submission-modal fixed inset-0 bg-black/75 flex items-center justify-center p-4">
+        <div class="trail-submission-modal fixed inset-0 bg-black/75 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="modal-trail-report-title">
             <div @click.away="showTrailReportModal = false" class="trail-submission-dialog bg-white dark:bg-[#111827] max-w-md w-full p-6 rounded-3xl shadow-xl space-y-4 border dark:border-gray-800">
-                <div class="flex justify-between items-center border-b dark:border-gray-800 pb-3"><div><p class="text-[10px] uppercase font-black tracking-widest text-red-500">Trail update</p><h2 class="font-bold text-lg text-gray-900 dark:text-white" x-text="selectedTrail?.title || 'Flag a trail' "></h2></div><button @click="showTrailReportModal = false" class="text-gray-400 hover:text-gray-600 text-sm font-bold bg-gray-100 dark:bg-gray-800 px-3 py-1 rounded-xl">✕</button></div>
+                <div class="flex justify-between items-center border-b dark:border-gray-800 pb-3"><div><p class="text-[10px] uppercase font-black tracking-widest text-red-500">Trail update</p><h2 id="modal-trail-report-title" class="font-bold text-lg text-gray-900 dark:text-white" x-text="selectedTrail?.title || 'Flag a trail' "></h2></div><button data-dialog-close @click="showTrailReportModal = false" class="text-gray-400 hover:text-gray-600 text-sm font-bold bg-gray-100 dark:bg-gray-800 px-3 py-1 rounded-xl">✕</button></div>
                 <p class="text-xs text-gray-500 dark:text-gray-400">Help keep the guide useful. Steven will review your note.</p>
                 <form @submit.prevent="submitTrailReport()" class="space-y-3">
-                    <select x-model="trailReportForm.reason" required class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 text-sm outline-none"><option value="">Choose a reason</option><option>Trail information is outdated</option><option>Access or pet policy changed</option><option>Safety concern</option><option>Trail is closed</option><option>Other</option></select>
-                    <textarea x-model.trim="trailReportForm.details" maxlength="500" rows="4" placeholder="Optional details that will help us verify the update…" class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 text-sm outline-none"></textarea>
+                    <label for="trail-report-reason" class="block font-bold text-gray-700 dark:text-gray-300 mb-1">Update reason</label>
+                    <select id="trail-report-reason" x-model="trailReportForm.reason" required class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 text-sm outline-none"><option value="">Choose a reason</option><option>Trail information is outdated</option><option>Access or pet policy changed</option><option>Safety concern</option><option>Trail is closed</option><option>Other</option></select>
+                    <label for="trail-report-details" class="block font-bold text-gray-700 dark:text-gray-300 mb-1">Additional details <span class="font-normal text-gray-500 dark:text-gray-400">(optional)</span></label>
+                    <textarea id="trail-report-details" x-model.trim="trailReportForm.details" maxlength="500" rows="4" placeholder="Optional details that will help us verify the update…" class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 text-sm outline-none"></textarea>
                     <button type="submit" class="w-full py-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl text-sm">Send update</button>
                 </form>
             </div>
@@ -1741,7 +1882,7 @@
                         </h2>
                         <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Specify feeding, medication schedules, and house tasks for sitting visits.</p>
                     </div>
-                    <button @click="showChecklistModal = false" aria-label="Close Modal" class="text-gray-400 hover:text-gray-600 text-sm font-bold bg-gray-100 dark:bg-gray-800 px-3 py-1.5 rounded-xl">✕ Close</button>
+                    <button data-dialog-close @click="showChecklistModal = false" aria-label="Close Modal" class="text-gray-400 hover:text-gray-600 text-sm font-bold bg-gray-100 dark:bg-gray-800 px-3 py-1.5 rounded-xl">✕ Close</button>
                 </div>
 
                 <form @submit.prevent="saveHouseChecklist()" class="space-y-4 text-xs">
@@ -1795,7 +1936,7 @@
                         </h2>
                         <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Please review and complete the emergency care permissions below.</p>
                     </div>
-                    <button @click="showVetAuthModal = false" aria-label="Close Modal" class="text-gray-400 hover:text-gray-600 text-sm font-bold bg-gray-100 dark:bg-gray-800 px-3 py-1.5 rounded-xl">✕ Close</button>
+                    <button data-dialog-close @click="showVetAuthModal = false" aria-label="Close Modal" class="text-gray-400 hover:text-gray-600 text-sm font-bold bg-gray-100 dark:bg-gray-800 px-3 py-1.5 rounded-xl">✕ Close</button>
                 </div>
 
                 <div class="bg-gray-50 dark:bg-[#0d1117] border border-gray-200 dark:border-gray-800 p-5 rounded-2xl text-xs leading-relaxed text-gray-700 dark:text-gray-300 space-y-3 font-medium">
@@ -1969,7 +2110,7 @@
                         <h2 id="modal-admin-title" class="font-black text-lg text-gray-900 dark:text-white">👑 Admin Workspace</h2>
                         <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">Manage clients, rewards, content, and daily follow-up from one place.</p>
                     </div>
-                    <button @click="showAdminModal = false" aria-label="Close Modal" class="text-gray-400 hover:text-gray-600 text-xs font-bold bg-gray-100 dark:bg-gray-800 px-3 py-1.5 rounded-xl">✕ Close</button>
+                    <button data-dialog-close @click="showAdminModal = false" aria-label="Close Modal" class="text-gray-400 hover:text-gray-600 text-xs font-bold bg-gray-100 dark:bg-gray-800 px-3 py-1.5 rounded-xl">✕ Close</button>
                 </div>
 
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs font-bold">
@@ -1983,6 +2124,9 @@
                     <button @click="adminTab = 'broadcast'; fetchClientsList(); fetchScheduledReminders(); fetchSavedNotificationTemplates()" :class="adminTab === 'broadcast' ? 'bg-brand-600 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300'" class="px-3 py-2 rounded-xl transition shrink-0">🔔 Notifications</button>
                     <button @click="adminTab = 'badge'; $nextTick(() => generateAdminBadge())" :class="adminTab === 'badge' ? 'bg-brand-600 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300'" class="px-3 py-2 rounded-xl transition shrink-0">🖨️ QR Badge</button>
                     <button @click="adminTab = 'export'; fetchClientsList()" :class="adminTab === 'export' ? 'bg-emerald-600 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300'" class="px-3 py-2 rounded-xl transition shrink-0">📤 Export</button>
+                    <button type="button" @click="adminTab = 'requests'; fetchCareRequests()" :aria-pressed="adminTab === 'requests'" :class="adminTab === 'requests' ? 'bg-brand-600 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300'" class="min-h-11 px-3 rounded-xl transition shrink-0">Care requests</button>
+                    <button type="button" @click="adminTab = 'availability'; loadAvailabilityDays()" :aria-pressed="adminTab === 'availability'" :class="adminTab === 'availability' ? 'bg-brand-600 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300'" class="min-h-11 px-3 rounded-xl transition shrink-0">Availability</button>
+                    <button type="button" @click="adminTab = 'activity'; fetchAdminActivity()" :aria-pressed="adminTab === 'activity'" :class="adminTab === 'activity' ? 'bg-brand-600 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300'" class="min-h-11 px-3 rounded-xl transition shrink-0">Activity</button>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3 bg-gray-50 dark:bg-[#0d1117] border border-gray-200 dark:border-gray-800 p-3 rounded-2xl text-xs">
@@ -2124,15 +2268,15 @@
 
                     <div class="border-t dark:border-gray-800 pt-4 space-y-3">
                         <p class="font-bold text-gray-700 dark:text-gray-300">Or Add Direct Testimonial:</p>
-                        <input type="text" x-model="newReview.author" placeholder="Author Name / Type" class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 outline-none">
-                        <select x-model.number="newReview.stars" class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 outline-none">
+                        <input type="text" x-model="newReview.author" placeholder="Author Name / Type" aria-label="Testimonial author name" class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 outline-none">
+                        <select x-model.number="newReview.stars" aria-label="Testimonial rating" class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 outline-none">
                             <option value="5">★★★★★ (5 Stars)</option>
                             <option value="4">★★★★☆ (4 Stars)</option>
                             <option value="3">★★★☆☆ (3 Stars)</option>
                             <option value="2">★★☆☆☆ (2 Stars)</option>
                             <option value="1">★☆☆☆☆ (1 Star)</option>
                         </select>
-                        <textarea x-model="newReview.comment" rows="2" placeholder="Review Comment" class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 outline-none"></textarea>
+                        <textarea x-model="newReview.comment" rows="2" placeholder="Review Comment" aria-label="Testimonial comment" class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 outline-none"></textarea>
                         <button @click="addNewReview()" class="w-full py-3 bg-brand-600 text-white font-bold rounded-2xl hover:bg-brand-700 transition">Publish Review Instantly</button>
                     </div>
                 </div>
@@ -2193,6 +2337,71 @@
 
                 <!-- TAB 6: ONESIGNAL PUSH AND IN-APP ANNOUNCEMENTS -->
                 <div x-show="adminTab === 'broadcast'" class="space-y-4 text-xs" x-cloak>
+                    <section x-data="{
+                        loadState: 'idle',
+                        loadError: '',
+                        reminders: [],
+                        async refresh() {
+                            this.loadState = 'loading';
+                            this.loadError = '';
+                            try {
+                                const result = await notificationRequest('/v1/reminders/list', {});
+                                this.reminders = Array.isArray(result.reminders) ? result.reminders : [];
+                                this.loadState = 'ready';
+                            } catch (error) {
+                                this.loadError = error?.message || 'Scheduled reminders could not be loaded.';
+                                this.loadState = 'error';
+                            }
+                        },
+                        async cancel(id) {
+                            if (!window.confirm('Cancel this pending reminder?')) return;
+                            try {
+                                await notificationRequest('/v1/reminders/cancel', { id });
+                                await this.refresh();
+                            } catch (error) {
+                                this.loadError = error?.message || 'The reminder could not be canceled.';
+                                this.loadState = 'error';
+                            }
+                        },
+                        formatTime(value) {
+                            try {
+                                const date = new Date(value);
+                                return Number.isNaN(date.getTime()) ? 'Date unavailable' : date.toLocaleString();
+                            } catch {
+                                return 'Date unavailable';
+                            }
+                        }
+                    }" x-init="if (adminTab === 'broadcast') refresh(); $watch('adminTab', value => { if (value === 'broadcast') refresh(); })" aria-labelledby="scheduled-reminders-title" class="rounded-2xl border border-gray-200 bg-gray-50 p-4 dark:border-gray-800 dark:bg-[#0d1117]">
+                        <header class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <div>
+                                <h3 id="scheduled-reminders-title" class="text-sm font-extrabold text-gray-900 dark:text-white">Scheduled reminders</h3>
+                                <p class="mt-1 text-xs leading-5 text-gray-600 dark:text-gray-300">Pending reminders can be canceled. Recent delivery failures stay here for review.</p>
+                            </div>
+                            <button type="button" @click="refresh()" class="min-h-11 rounded-lg border border-gray-300 px-4 py-2 font-bold text-gray-800 hover:bg-white dark:border-gray-700 dark:text-gray-100 dark:hover:bg-gray-800">Refresh reminders</button>
+                        </header>
+                        <p x-show="loadState === 'loading'" role="status" aria-live="polite" class="py-4 text-sm text-gray-600 dark:text-gray-300">Loading reminders…</p>
+                        <div x-show="loadState === 'error'" x-cloak role="alert" class="mt-3 border-l-4 border-red-600 bg-red-50 p-3 text-sm text-red-900 dark:border-red-400 dark:bg-red-950/30 dark:text-red-100">
+                            <p x-text="loadError || 'Scheduled reminders could not be loaded.'"></p>
+                            <button type="button" @click="refresh()" class="mt-2 min-h-11 rounded-lg border border-red-300 px-4 py-2 font-bold hover:bg-red-100 dark:border-red-700 dark:hover:bg-red-900/40">Try again</button>
+                        </div>
+                        <p x-show="loadState === 'ready' && reminders.length === 0" x-cloak class="py-4 text-sm text-gray-600 dark:text-gray-300">No pending or recent failed reminders.</p>
+                        <ol x-show="loadState === 'ready' && reminders.length > 0" x-cloak class="mt-2 divide-y divide-gray-200 dark:divide-gray-800" aria-label="Pending and recent failed reminders">
+                            <template x-for="reminder in reminders" :key="reminder.id">
+                                <li class="flex flex-col gap-3 py-3 sm:flex-row sm:items-start sm:justify-between">
+                                    <div class="min-w-0">
+                                        <p class="font-bold text-gray-900 dark:text-white" x-text="reminder.title || 'Scheduled reminder'"></p>
+                                        <p class="mt-1 text-gray-700 dark:text-gray-200" x-text="reminder.body"></p>
+                                        <p class="mt-1 text-xs text-gray-600 dark:text-gray-300" x-text="`${clientNameFor(reminder.client_uid)} · ${formatTime(reminder.send_at)}`"></p>
+                                        <p x-show="reminder.status === 'failed'" class="mt-2 rounded-lg border-l-4 border-red-600 bg-red-50 px-3 py-2 text-xs text-red-900 dark:border-red-400 dark:bg-red-950/30 dark:text-red-100" x-text="reminder.failure_reason || 'The reminder could not be delivered.'"></p>
+                                    </div>
+                                    <div class="flex shrink-0 items-center gap-2">
+                                        <span class="rounded-lg border px-2.5 py-1 text-xs font-bold" :class="reminder.status === 'failed' ? 'border-red-300 bg-red-50 text-red-900 dark:border-red-800 dark:bg-red-950/30 dark:text-red-100' : 'border-gray-300 bg-white text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100'" x-text="reminder.status === 'failed' ? 'Failed' : 'Pending'"></span>
+                                        <button x-show="reminder.status === 'pending'" type="button" @click="cancel(reminder.id)" class="min-h-11 rounded-lg border border-gray-300 px-3 py-2 font-bold text-gray-800 hover:bg-white dark:border-gray-700 dark:text-gray-100 dark:hover:bg-gray-800">Cancel</button>
+                                    </div>
+                                </li>
+                            </template>
+                        </ol>
+                    </section>
                     <div class="notification-studio bg-indigo-950 border border-indigo-300/60 rounded-2xl p-4 sm:p-5 space-y-4 text-slate-100">
                         <div class="flex items-start justify-between gap-3">
                             <div><p class="font-extrabold text-indigo-100">🔔 PawPoints Notification Studio</p><p class="text-[11px] text-slate-300 mt-1">Build rich, interactive OneSignal pushes without leaving your admin workspace.</p></div>
@@ -2211,28 +2420,51 @@
                                 <template x-for="template in savedNotificationTemplates" :key="template.id"><div class="flex items-center gap-2 rounded-xl border border-slate-600 bg-slate-800 p-2"><button type="button" @click="loadSavedNotificationTemplate(template)" class="min-w-0 flex-1 text-left"><span class="block truncate font-bold text-white" x-text="template.name"></span><span class="block truncate text-[10px] text-slate-300" x-text="template.payload.title"></span></button><button type="button" @click="deleteSavedNotificationTemplate(template)" class="rounded-lg px-2 py-1 font-bold text-red-300 hover:bg-red-500/15" aria-label="Delete saved template">Delete</button></div></template>
                             </div>
                             <p x-show="!savedNotificationTemplates.length" class="rounded-xl bg-slate-800 p-3 text-center text-slate-300">No custom templates saved yet.</p>
-                            <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2"><input type="text" x-model="notificationTemplateName" maxlength="60" placeholder="Template name, e.g. Friday visit update"><button type="button" @click="saveCurrentNotificationTemplate()" :disabled="notificationTemplateSaving" class="rounded-xl bg-emerald-600 px-4 py-2.5 font-extrabold text-white hover:bg-emerald-700 disabled:opacity-50" x-text="notificationTemplateSaving ? 'Saving…' : (selectedNotificationTemplateId ? 'Update template' : 'Save current design')"></button></div>
+                            <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2"><input type="text" x-model="notificationTemplateName" maxlength="60" placeholder="Template name, e.g. Friday visit update" aria-label="Notification template name"><button type="button" @click="saveCurrentNotificationTemplate()" :disabled="notificationTemplateSaving" class="rounded-xl bg-emerald-600 px-4 py-2.5 font-extrabold text-white hover:bg-emerald-700 disabled:opacity-50" x-text="notificationTemplateSaving ? 'Saving…' : (selectedNotificationTemplateId ? 'Update template' : 'Save current design')"></button></div>
                         </div>
 
                         <div class="space-y-4 rounded-2xl border border-slate-600 bg-slate-900 p-4 sm:p-5 text-white">
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div><label class="block font-bold mb-1">Audience</label><select x-model="notificationForm.audience" class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800"><option value="all">All push-enabled devices</option><option value="client">One client</option></select></div>
-                                <div x-show="notificationForm.audience === 'client'"><label class="block font-bold mb-1">Client</label><select x-model="notificationForm.clientUid" class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800"><option value="">Choose a client</option><template x-for="c in clientList" :key="c.id"><option :value="c.id" x-text="c.name || c.email || c.id"></option></template></select></div>
+                                <div>
+                                    <label for="notification-audience" class="block font-bold mb-1">Audience</label>
+                                    <select id="notification-audience" x-model="notificationForm.audience" class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800">
+                                        <option value="all">All push-enabled devices</option>
+                                        <option value="client">One client</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="notification-category" class="block font-bold mb-1">Notification category</label>
+                                    <select id="notification-category" x-model="notificationForm.category" required class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800">
+                                        <option value="">Choose a category</option>
+                                        <option value="booking">Booking and visit updates</option>
+                                        <option value="rewards">PawPoints and rewards</option>
+                                        <option value="service">Service updates</option>
+                                        <option value="marketing">Offers and promotions</option>
+                                    </select>
+                                    <p x-show="notificationForm.category === 'marketing'" class="mt-1 text-[10px] text-amber-100">Only clients who opted in to offers will receive this message.</p>
+                                </div>
+                                <div x-show="notificationForm.audience === 'client'">
+                                    <label for="notification-client" class="block font-bold mb-1">Client</label>
+                                    <select id="notification-client" x-model="notificationForm.clientUid" class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800">
+                                        <option value="">Choose a client</option>
+                                        <template x-for="c in clientList" :key="c.id"><option :value="c.id" x-text="c.name || c.email || c.id"></option></template>
+                                    </select>
+                                </div>
                             </div>
-                            <div><label class="block font-bold mb-1">Title <span class="font-normal text-gray-400" x-text="`${notificationForm.title.length}/80`"></span></label><input type="text" x-model="notificationForm.title" maxlength="80" placeholder="A useful update for pet parents" class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800"></div>
-                            <div><label class="block font-bold mb-1">Message <span class="font-normal text-gray-400" x-text="`${notificationForm.body.length}/240`"></span></label><textarea x-model="notificationForm.body" maxlength="240" rows="3" placeholder="What should the pet parent know?" class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800"></textarea></div>
-                            <div><label class="block font-bold mb-1">Open when tapped</label><input type="text" x-model="notificationForm.url" placeholder="/?view=home" class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 font-mono text-[11px]"></div>
-                            <div><label class="block font-bold mb-1">Large image URL</label><input type="url" x-model="notificationForm.imageUrl" placeholder="https://…/pet-update.jpg" class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800"><p class="mt-1 text-[10px] text-gray-500">Public HTTPS image; best at 1024 × 512.</p></div>
+                            <div><label for="notification-title" class="block font-bold mb-1">Title <span class="font-normal text-gray-400" x-text="`${notificationForm.title.length}/80`"></span></label><input id="notification-title" type="text" x-model="notificationForm.title" maxlength="80" placeholder="A useful update for pet parents" class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800"></div>
+                            <div><label for="notification-message" class="block font-bold mb-1">Message <span class="font-normal text-gray-400" x-text="`${notificationForm.body.length}/240`"></span></label><textarea id="notification-message" x-model="notificationForm.body" maxlength="240" rows="3" placeholder="What should the pet parent know?" class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800"></textarea></div>
+                            <div><label for="notification-url" class="block font-bold mb-1">Open when tapped</label><input id="notification-url" type="text" x-model="notificationForm.url" placeholder="/?view=home" class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 font-mono text-[11px]"></div>
+                            <div><label for="notification-image-url" class="block font-bold mb-1">Large image URL</label><input id="notification-image-url" type="url" x-model="notificationForm.imageUrl" placeholder="https://…/pet-update.jpg" class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800"><p class="mt-1 text-[10px] text-gray-500">Public HTTPS image; best at 1024 × 512.</p></div>
 
                             <details class="rounded-xl border dark:border-gray-700 p-3">
                                 <summary class="cursor-pointer font-bold">Advanced controls</summary>
                                 <div class="mt-3 space-y-3">
-                                    <div><label class="block font-bold mb-1">Small icon URL</label><input type="url" x-model="notificationForm.iconUrl" placeholder="https://…/icon.png" class="w-full px-3 py-2 rounded-xl border dark:border-gray-700 dark:bg-gray-800"></div>
-                                    <div class="grid grid-cols-2 gap-2"><div><label class="block font-bold mb-1">Priority</label><select x-model="notificationForm.priority" class="w-full px-3 py-2 rounded-xl border dark:border-gray-700 dark:bg-gray-800"><option value="normal">Normal</option><option value="high">High</option></select></div><div><label class="block font-bold mb-1">Expires after</label><select x-model.number="notificationForm.ttlHours" class="w-full px-3 py-2 rounded-xl border dark:border-gray-700 dark:bg-gray-800"><option :value="1">1 hour</option><option :value="24">1 day</option><option :value="72">3 days</option><option :value="168">7 days</option></select></div></div>
-                                    <div><label class="block font-bold mb-1">Replace/group key</label><input type="text" x-model="notificationForm.collapseId" maxlength="64" placeholder="weather-alert or appointment-update" class="w-full px-3 py-2 rounded-xl border dark:border-gray-700 dark:bg-gray-800"><p class="mt-1 text-[10px] text-gray-500">New pushes with the same key replace older undelivered ones.</p></div>
-                                    <div><label class="block font-bold mb-1">Schedule (optional)</label><input type="datetime-local" x-model="notificationForm.sendAt" class="w-full px-3 py-2 rounded-xl border dark:border-gray-700 dark:bg-gray-800"></div>
-                                    <div class="space-y-2"><div class="flex items-center justify-between"><label class="font-bold">Action buttons</label><button type="button" @click="addNotificationButton()" x-show="notificationForm.buttons.length < 2" class="text-indigo-600 dark:text-indigo-300 font-bold">+ Add button</button></div><template x-for="(button, index) in notificationForm.buttons" :key="index"><div class="grid grid-cols-[1fr_1.5fr_auto] gap-2"><input type="text" x-model="button.text" maxlength="30" placeholder="Button label" class="min-w-0 px-2 py-2 rounded-lg border dark:border-gray-700 dark:bg-gray-800"><input type="text" x-model="button.url" placeholder="/?view=loyalty" class="min-w-0 px-2 py-2 rounded-lg border dark:border-gray-700 dark:bg-gray-800"><button type="button" @click="notificationForm.buttons.splice(index, 1)" aria-label="Remove action button" class="px-2 text-red-500">✕</button></div></template></div>
-                                    <div><label class="block font-bold mb-1">Custom data (JSON)</label><textarea x-model="notificationForm.customData" rows="2" placeholder='{"petId":"…","event":"visit_ready"}' class="w-full px-3 py-2 rounded-xl border dark:border-gray-700 dark:bg-gray-800 font-mono text-[11px]"></textarea></div>
+                                    <div><label for="notification-icon-url" class="block font-bold mb-1">Small icon URL</label><input id="notification-icon-url" type="url" x-model="notificationForm.iconUrl" placeholder="https://…/icon.png" class="w-full px-3 py-2 rounded-xl border dark:border-gray-700 dark:bg-gray-800"></div>
+                                    <div class="grid grid-cols-2 gap-2"><div><label for="notification-priority" class="block font-bold mb-1">Priority</label><select id="notification-priority" x-model="notificationForm.priority" class="w-full px-3 py-2 rounded-xl border dark:border-gray-700 dark:bg-gray-800"><option value="normal">Normal</option><option value="high">High</option></select></div><div><label for="notification-ttl" class="block font-bold mb-1">Expires after</label><select id="notification-ttl" x-model.number="notificationForm.ttlHours" class="w-full px-3 py-2 rounded-xl border dark:border-gray-700 dark:bg-gray-800"><option :value="1">1 hour</option><option :value="24">1 day</option><option :value="72">3 days</option><option :value="168">7 days</option></select></div></div>
+                                    <div><label for="notification-collapse-key" class="block font-bold mb-1">Replace/group key</label><input id="notification-collapse-key" type="text" x-model="notificationForm.collapseId" maxlength="64" placeholder="weather-alert or appointment-update" class="w-full px-3 py-2 rounded-xl border dark:border-gray-700 dark:bg-gray-800"><p class="mt-1 text-[10px] text-gray-500">New pushes with the same key replace older undelivered ones.</p></div>
+                                    <div><label for="notification-send-at" class="block font-bold mb-1">Schedule (optional)</label><input id="notification-send-at" type="datetime-local" x-model="notificationForm.sendAt" class="w-full px-3 py-2 rounded-xl border dark:border-gray-700 dark:bg-gray-800"></div>
+                                    <div class="space-y-2"><div class="flex items-center justify-between"><span class="font-bold">Action buttons</span><button type="button" @click="addNotificationButton()" x-show="notificationForm.buttons.length < 2" class="text-indigo-600 dark:text-indigo-300 font-bold">+ Add button</button></div><template x-for="(button, index) in notificationForm.buttons" :key="index"><div class="grid grid-cols-[1fr_1.5fr_auto] gap-2"><input type="text" x-model="button.text" maxlength="30" placeholder="Button label" :aria-label="'Action button ' + (index + 1) + ' label'" class="min-w-0 px-2 py-2 rounded-lg border dark:border-gray-700 dark:bg-gray-800"><input type="text" x-model="button.url" placeholder="/?view=loyalty" :aria-label="'Action button ' + (index + 1) + ' destination URL'" class="min-w-0 px-2 py-2 rounded-lg border dark:border-gray-700 dark:bg-gray-800"><button type="button" @click="notificationForm.buttons.splice(index, 1)" aria-label="Remove action button" class="px-2 text-red-500">✕</button></div></template></div>
+                                    <div><label for="notification-custom-data" class="block font-bold mb-1">Custom data (JSON)</label><textarea id="notification-custom-data" x-model="notificationForm.customData" rows="2" placeholder='{"petId":"…","event":"visit_ready"}' class="w-full px-3 py-2 rounded-xl border dark:border-gray-700 dark:bg-gray-800 font-mono text-[11px]"></textarea></div>
                                 </div>
                             </details>
 
@@ -2283,7 +2515,163 @@
                     </button>
                 </div>
 
-                <button @click="showAdminModal = false" class="w-full py-3 bg-gray-200 dark:bg-gray-800 text-xs font-bold text-gray-800 dark:text-slate-200 rounded-2xl border dark:border-gray-700">Close Admin Panel</button>
+                <section x-show="adminTab === 'requests'" x-cloak aria-labelledby="admin-care-requests-title" class="space-y-4 text-xs">
+                    <header class="flex flex-col gap-3 border-b border-gray-200 pb-4 dark:border-gray-800 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <h3 id="admin-care-requests-title" class="text-base font-extrabold text-gray-900 dark:text-white">Care requests</h3>
+                            <p class="mt-1 text-sm leading-6 text-gray-600 dark:text-gray-300">Review contact details and update each request as you follow up.</p>
+                        </div>
+                        <button type="button" @click="fetchCareRequests()" class="min-h-11 rounded-lg border border-gray-300 px-4 py-2 font-bold text-gray-800 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-100 dark:hover:bg-gray-800">Refresh requests</button>
+                    </header>
+                    <p x-show="careRequestsLoading" role="status" aria-live="polite" class="py-3 text-sm text-gray-600 dark:text-gray-300">Loading care requests…</p>
+                    <div x-show="!careRequestsLoading && careRequestsError" x-cloak role="alert" class="border-l-4 border-red-600 bg-red-50 p-4 text-sm text-red-900 dark:border-red-400 dark:bg-red-950/30 dark:text-red-100">
+                        <p>Care requests could not be loaded.</p>
+                        <button type="button" @click="fetchCareRequests()" class="mt-2 min-h-11 rounded-lg border border-red-300 px-4 py-2 font-bold hover:bg-red-100 dark:border-red-700 dark:hover:bg-red-900/40">Try again</button>
+                    </div>
+                    <p x-show="!careRequestsLoading && !careRequestsError && careRequests.length === 0" x-cloak class="py-4 text-sm text-gray-600 dark:text-gray-300">No care requests have been submitted yet.</p>
+                    <ol x-show="!careRequestsLoading && !careRequestsError && careRequests.length > 0" x-cloak class="divide-y divide-gray-200 dark:divide-gray-800" aria-label="Care requests">
+                        <template x-for="request in careRequests" :key="request.id">
+                            <li x-data="{
+                                formatTimestamp(value) {
+                                    try {
+                                        const date = value && typeof value.toDate === 'function' ? value.toDate() : new Date(value);
+                                        return Number.isNaN(date.getTime()) ? 'Date unavailable' : date.toLocaleString();
+                                    } catch {
+                                        return 'Date unavailable';
+                                    }
+                                },
+                                status: request.status || 'new',
+                                saveState: 'idle',
+                                saveError: ''
+                            }" class="space-y-3 py-4">
+                                <div class="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                                    <div>
+                                        <h4 class="font-extrabold text-sm text-gray-900 dark:text-white" x-text="request.name || 'Name not provided'"></h4>
+                                        <time class="mt-1 block text-xs text-gray-600 dark:text-gray-300" x-text="formatTimestamp(request.createdAt)"></time>
+                                    </div>
+                                    <span class="w-fit rounded-lg border border-gray-300 bg-gray-100 px-2.5 py-1 text-[11px] font-bold text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100" x-text="({ new: 'New', contacted: 'Contacted', meet_and_greet: 'Meet & Greet', confirmed: 'Confirmed', completed: 'Completed', declined: 'Declined' })[request.status || 'new'] || 'New'"></span>
+                                </div>
+                                <dl class="grid gap-2 sm:grid-cols-2">
+                                    <div><dt class="font-semibold text-gray-500 dark:text-gray-400">Email</dt><dd class="break-all text-gray-800 dark:text-gray-200" x-text="request.email || 'Not provided'"></dd></div>
+                                    <div><dt class="font-semibold text-gray-500 dark:text-gray-400">Phone</dt><dd class="text-gray-800 dark:text-gray-200" x-text="request.phone || 'Not provided'"></dd></div>
+                                    <div x-show="request.source"><dt class="font-semibold text-gray-500 dark:text-gray-400">How they found the service</dt><dd class="text-gray-800 dark:text-gray-200" x-text="request.source"></dd></div>
+                                </dl>
+                                <p x-show="request.details" class="whitespace-pre-line rounded-lg bg-gray-50 p-3 leading-6 text-gray-700 dark:bg-gray-800 dark:text-gray-200" x-text="request.details"></p>
+                                <div class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+                                    <div>
+                                        <label :for="'care-request-status-' + request.id" class="mb-1 block font-bold text-gray-700 dark:text-gray-200">Request status</label>
+                                        <select :id="'care-request-status-' + request.id" x-model="status" @change="saveState = 'idle'; saveError = ''" class="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+                                            <option value="new">New</option>
+                                            <option value="contacted">Contacted</option>
+                                            <option value="meet_and_greet">Meet &amp; Greet</option>
+                                            <option value="confirmed">Confirmed</option>
+                                            <option value="completed">Completed</option>
+                                            <option value="declined">Declined</option>
+                                        </select>
+                                    </div>
+                                    <button type="button" :disabled="saveState === 'saving' || status === (request.status || 'new')" @click="saveState = 'saving'; saveError = ''; updateCareRequestStatus(request.id, status).then(() => saveState = 'saved').catch((error) => { saveState = 'error'; saveError = error?.message || 'The request status could not be saved.'; })" class="min-h-11 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-gray-700 disabled:text-white disabled:opacity-100" x-text="saveState === 'saving' ? 'Saving…' : 'Save status'"></button>
+                                </div>
+                                <p x-show="saveState === 'saved'" role="status" aria-live="polite" class="font-semibold text-emerald-800 dark:text-emerald-200">Status updated.</p>
+                                <p x-show="saveState === 'error'" x-text="saveError" role="alert" class="font-semibold text-red-800 dark:text-red-200"></p>
+                            </li>
+                        </template>
+                    </ol>
+                </section>
+
+                <section x-data="{ saveState: 'idle', saveError: '', deleteState: 'idle', deleteError: '' }" x-show="adminTab === 'availability'" x-cloak aria-labelledby="admin-availability-title" class="space-y-4 text-xs">
+                    <header class="border-b border-gray-200 pb-4 dark:border-gray-800">
+                        <h3 id="admin-availability-title" class="text-base font-extrabold text-gray-900 dark:text-white">Manage availability</h3>
+                        <p class="mt-1 text-sm leading-6 text-gray-600 dark:text-gray-300">Dates and notes entered here appear on the public availability calendar.</p>
+                    </header>
+                    <form @submit.prevent="saveState = 'saving'; saveError = ''; saveAvailabilityDay().then(() => saveState = 'saved').catch((error) => { saveState = 'error'; saveError = error?.message || 'The availability date could not be saved.'; })" class="space-y-3">
+                        <div class="grid gap-3 sm:grid-cols-2">
+                            <div>
+                                <label for="availability-date" class="mb-1 block font-bold text-gray-700 dark:text-gray-200">Date</label>
+                                <input id="availability-date" type="date" x-model="availabilityForm.date" required class="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+                            </div>
+                            <div>
+                                <label for="availability-status" class="mb-1 block font-bold text-gray-700 dark:text-gray-200">Availability</label>
+                                <select id="availability-status" x-model="availabilityForm.status" required class="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+                                    <option value="available">Available</option>
+                                    <option value="limited">Limited availability</option>
+                                    <option value="unavailable">Unavailable</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="availability-note" class="mb-1 block font-bold text-gray-700 dark:text-gray-200">Public note <span class="font-normal text-gray-500 dark:text-gray-400">(optional)</span></label>
+                            <textarea id="availability-note" x-model.trim="availabilityForm.note" maxlength="120" rows="2" placeholder="For example, a morning walk slot is open." class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-white"></textarea>
+                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Up to 120 characters. This note is visible to anyone viewing the public calendar. Do not include client or pet details.</p>
+                        </div>
+                        <button type="submit" :disabled="saveState === 'saving'" class="min-h-11 w-full rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-700 disabled:cursor-wait disabled:bg-brand-700 disabled:opacity-100 sm:w-auto" x-text="saveState === 'saving' ? 'Saving…' : 'Save availability date'"></button>
+                        <p x-show="saveState === 'saved'" role="status" aria-live="polite" class="font-semibold text-emerald-800 dark:text-emerald-200">Availability date saved.</p>
+                        <p x-show="saveState === 'error'" x-text="saveError" role="alert" class="font-semibold text-red-800 dark:text-red-200"></p>
+                        <p x-show="deleteState === 'done'" role="status" aria-live="polite" class="font-semibold text-emerald-800 dark:text-emerald-200">Availability date removed.</p>
+                        <p x-show="deleteState === 'error'" x-text="deleteError" role="alert" class="font-semibold text-red-800 dark:text-red-200"></p>
+                    </form>
+                    <p x-show="availabilityLoading" role="status" aria-live="polite" class="py-3 text-sm text-gray-600 dark:text-gray-300">Loading saved dates…</p>
+                    <div x-show="!availabilityLoading && availabilityError" x-cloak role="alert" class="border-l-4 border-red-600 bg-red-50 p-4 text-sm text-red-900 dark:border-red-400 dark:bg-red-950/30 dark:text-red-100">
+                        <p>Saved availability dates could not be loaded.</p>
+                        <button type="button" @click="loadAvailabilityDays()" class="mt-2 min-h-11 rounded-lg border border-red-300 px-4 py-2 font-bold hover:bg-red-100 dark:border-red-700 dark:hover:bg-red-900/40">Try again</button>
+                    </div>
+                    <p x-show="!availabilityLoading && !availabilityError && availabilityDays.length === 0" x-cloak class="py-3 text-sm text-gray-600 dark:text-gray-300">No dates have been added yet.</p>
+                    <ul x-show="!availabilityLoading && !availabilityError && availabilityDays.length > 0" x-cloak class="divide-y divide-gray-200 dark:divide-gray-800" aria-label="Saved availability dates">
+                        <template x-for="day in availabilityDays" :key="day.date">
+                            <li class="flex flex-col gap-3 py-4 sm:flex-row sm:items-start sm:justify-between">
+                                <div>
+                                    <p class="font-bold text-gray-900 dark:text-white" x-text="day.date"></p>
+                                    <p class="mt-1 text-xs font-semibold text-gray-600 dark:text-gray-300" x-text="day.status === 'available' ? 'Available' : (day.status === 'limited' ? 'Limited availability' : 'Unavailable')"></p>
+                                    <p x-show="day.note" x-text="day.note" class="mt-1 text-sm text-gray-600 dark:text-gray-300"></p>
+                                </div>
+                                <div class="flex flex-wrap gap-2">
+                                    <button type="button" @click="availabilityForm = { date: day.date, status: day.status, note: day.note || '' }; $nextTick(() => document.getElementById('availability-date')?.focus())" class="min-h-11 rounded-lg border border-gray-300 px-4 py-2 font-bold text-gray-800 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-100 dark:hover:bg-gray-800">Edit</button>
+                                    <button type="button" :disabled="deleteState === day.date" @click="if (window.confirm('Remove this date from the public calendar?')) { deleteState = day.date; deleteError = ''; deleteAvailabilityDay(day.date).then(() => deleteState = 'done').catch((error) => { deleteState = 'error'; deleteError = error?.message || 'The availability date could not be removed.'; }); }" class="min-h-11 rounded-lg border border-red-300 px-4 py-2 font-bold text-red-800 hover:bg-red-50 disabled:cursor-wait disabled:bg-gray-100 disabled:text-gray-700 dark:border-red-800 dark:text-red-200 dark:hover:bg-red-950/30 dark:disabled:bg-gray-800 dark:disabled:text-gray-200" x-text="deleteState === day.date ? 'Removing…' : 'Remove'"></button>
+                                </div>
+                            </li>
+                        </template>
+                    </ul>
+                </section>
+
+                <section x-data="{
+                    formatTimestamp(value) {
+                        try {
+                            const date = value && typeof value.toDate === 'function' ? value.toDate() : new Date(value);
+                            return Number.isNaN(date.getTime()) ? 'Date unavailable' : date.toLocaleString();
+                        } catch {
+                            return 'Date unavailable';
+                        }
+                    }
+                }" x-show="adminTab === 'activity'" x-cloak aria-labelledby="admin-activity-title" class="space-y-4 text-xs">
+                    <header class="flex flex-col gap-3 border-b border-gray-200 pb-4 dark:border-gray-800 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <h3 id="admin-activity-title" class="text-base font-extrabold text-gray-900 dark:text-white">Administrator activity</h3>
+                            <p class="mt-1 text-sm leading-6 text-gray-600 dark:text-gray-300">Recent administrative changes recorded in the workspace.</p>
+                        </div>
+                        <button type="button" @click="fetchAdminActivity()" class="min-h-11 rounded-lg border border-gray-300 px-4 py-2 font-bold text-gray-800 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-100 dark:hover:bg-gray-800">Refresh activity</button>
+                    </header>
+                    <p x-show="activityLogLoading" role="status" aria-live="polite" class="py-3 text-sm text-gray-600 dark:text-gray-300">Loading activity…</p>
+                    <div x-show="!activityLogLoading && activityLogError" x-cloak role="alert" class="border-l-4 border-red-600 bg-red-50 p-4 text-sm text-red-900 dark:border-red-400 dark:bg-red-950/30 dark:text-red-100">
+                        <p>Administrator activity could not be loaded.</p>
+                        <button type="button" @click="fetchAdminActivity()" class="mt-2 min-h-11 rounded-lg border border-red-300 px-4 py-2 font-bold hover:bg-red-100 dark:border-red-700 dark:hover:bg-red-900/40">Try again</button>
+                    </div>
+                    <p x-show="!activityLogLoading && !activityLogError && activityLog.length === 0" x-cloak class="py-3 text-sm text-gray-600 dark:text-gray-300">No administrative activity has been recorded yet.</p>
+                    <ol x-show="!activityLogLoading && !activityLogError && activityLog.length > 0" x-cloak class="divide-y divide-gray-200 dark:divide-gray-800" aria-label="Recent administrator activity">
+                        <template x-for="entry in activityLog" :key="entry.id">
+                            <li class="py-4">
+                                <div class="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                                    <div class="min-w-0">
+                                        <p class="font-bold text-gray-900 dark:text-white" x-text="entry.summary || entry.action || 'Administrative update'"></p>
+                                        <p x-show="entry.summary && entry.action" class="mt-1 text-xs text-gray-500 dark:text-gray-400" x-text="entry.action"></p>
+                                        <p x-show="entry.targetUid" class="mt-1 break-all font-mono text-[11px] text-gray-500 dark:text-gray-400" x-text="'Target reference: ' + entry.targetUid"></p>
+                                    </div>
+                                    <time class="shrink-0 text-xs text-gray-600 dark:text-gray-300" x-text="formatTimestamp(entry.createdAt)"></time>
+                                </div>
+                            </li>
+                        </template>
+                    </ol>
+                </section>
+
+                <button data-dialog-close @click="showAdminModal = false" class="w-full py-3 bg-gray-200 dark:bg-gray-800 text-xs font-bold text-gray-800 dark:text-slate-200 rounded-2xl border dark:border-gray-700">Close Admin Panel</button>
             </div>
         </div>
         </template>
@@ -2303,7 +2691,7 @@
                     <p class="text-xs text-gray-700 dark:text-gray-200"><span class="font-bold text-brand-600 dark:text-brand-400">Step 1:</span> Tap the <strong>Share</strong> button at the bottom of Safari (the square with an arrow pointing up).</p>
                     <p class="text-xs text-gray-700 dark:text-gray-200"><span class="font-bold text-brand-600 dark:text-brand-400">Step 2:</span> Scroll down and tap <strong>Add to Home Screen</strong>.</p>
                 </div>
-                <button @click="showIOSInstallModal = false; dismissInstallPrompt()" class="w-full py-3 bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold rounded-2xl transition shadow-md">
+                <button data-dialog-close @click="showIOSInstallModal = false; dismissInstallPrompt()" class="w-full py-3 bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold rounded-2xl transition shadow-md">
                     Got it!
                 </button>
             </div>
@@ -2311,45 +2699,25 @@
         </template>
 
         <!-- LIGHTWEIGHT PWA INSTALL PROMPT (REPLACES HEADER BUTTON) -->
-        <aside x-show="showInstallBanner && !showToast" x-transition x-cloak class="install-prompt fixed rounded-2xl border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-[#111827] p-4 shadow-2xl" aria-label="Install app prompt">
+        <aside x-show="showInstallBanner" x-transition x-cloak class="install-prompt fixed rounded-2xl border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-[#111827] p-4 shadow-2xl" aria-label="Install app prompt">
             <div class="flex gap-3">
                 <div class="shrink-0 rounded-xl bg-indigo-100 dark:bg-indigo-950/70 p-2 text-xl">📱</div>
                 <div class="min-w-0 flex-1">
                     <p class="text-sm font-extrabold text-gray-900 dark:text-white">Add Pet Care by Steven</p>
-                    <p class="mt-1 text-[11px] text-gray-600 dark:text-gray-300">Install the app for faster access from your home screen.</p>
-                    <div class="mt-3 flex gap-2">
-                        <button @click="installPwa()" class="flex-1 rounded-xl bg-brand-600 px-3 py-2 text-xs font-bold text-white hover:bg-brand-700">Install app</button>
-                        <button @click="dismissInstallPrompt()" class="rounded-xl border border-gray-200 dark:border-gray-700 px-3 py-2 text-xs font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800">Not now</button>
+                    <p class="mt-1 text-[11px] text-gray-600 dark:text-gray-300">Install for quick home access.</p>
+                    <div class="install-prompt-actions mt-3 flex gap-2">
+                        <button @click="installPwa()" class="min-h-11 flex-1 rounded-xl bg-brand-600 px-3 py-2 text-xs font-bold text-white hover:bg-brand-700">Install app</button>
+                        <button @click="dismissInstallPrompt()" class="min-h-11 rounded-xl border border-gray-200 dark:border-gray-700 px-3 py-2 text-xs font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800">Not now</button>
                     </div>
                 </div>
-                <button @click="dismissInstallPrompt()" aria-label="Dismiss install prompt" class="self-start text-sm font-bold text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">✕</button>
+                <button @click="dismissInstallPrompt()" aria-label="Dismiss install prompt" class="install-prompt-dismiss inline-flex min-h-11 min-w-11 items-center justify-center self-start text-sm font-bold text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">✕</button>
             </div>
         </aside>
 
-        <!-- FLOATING BOOKING AND AVAILABILITY NOTICE -->
-        <div 
-            x-show="showToast" 
-            x-transition:enter="transition ease-out duration-300"
-            x-transition:enter-start="opacity-0 translate-y-4"
-            x-transition:enter-end="opacity-100 translate-y-0"
-            x-transition:leave="transition ease-in duration-200"
-            x-transition:leave-start="opacity-100 translate-y-0"
-            x-transition:leave-end="opacity-0 translate-y-4"
-            x-cloak
-            class="social-proof-toast fixed bottom-6 left-6 bg-slate-900 text-white border border-slate-700 p-3.5 rounded-2xl shadow-xl max-w-xs flex items-center gap-3">
-            <div class="text-xl shrink-0">🐾</div>
-            <div class="text-xs">
-                <p class="font-bold text-amber-400">Booking tip</p>
-                <p class="text-slate-300 text-[11px]" x-text="toastMessage"></p>
-            </div>
-            <button @click="showToast = false" aria-label="Close toast notification" class="text-slate-400 hover:text-white text-xs font-bold ml-auto">✕</button>
-        </div>
-
         <!-- FLOATING ACCESSIBLE MULTI-CHANNEL CHAT WIDGET -->
-        <div class="fixed bottom-6 right-6 z-50 flex flex-col items-end space-y-3">
+        <div class="fixed bottom-6 right-6 z-50 flex flex-col items-end space-y-3" @keydown.escape.window="if (showChatWidget) { showChatWidget = false; $nextTick(() => $refs.chatToggle.focus()) }">
             <nav 
                 x-show="showChatWidget" 
-                role="menu"
                 aria-label="Chat options"
                 x-transition:enter="transition ease-out duration-200"
                 x-transition:enter-start="opacity-0 scale-95 transform translate-y-2"
@@ -2366,28 +2734,28 @@
                         <h2 class="font-bold text-sm text-gray-900 dark:text-white">Chat with Steven 💬</h2>
                         <p class="text-[10px] text-gray-500 dark:text-gray-400">Choose your preferred channel</p>
                     </div>
-                    <button @click="showChatWidget = false" aria-label="Close chat menu" class="text-gray-400 hover:text-gray-600 text-xs font-bold">✕</button>
+                    <button @click="showChatWidget = false; $refs.chatToggle.focus()" aria-label="Close chat menu" class="min-h-11 min-w-11 text-gray-400 hover:text-gray-600 text-xs font-bold">✕</button>
                 </div>
 
                 <ul class="space-y-2">
-                    <li role="none">
-                        <a href="https://m.me/petcarebysteven" target="_blank" rel="noopener noreferrer" role="menuitem" class="w-full flex items-center gap-3 p-2.5 rounded-2xl bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-blue-900 dark:text-blue-100 border border-blue-200 dark:border-blue-800 transition text-xs font-bold">
+                    <li>
+                        <a x-ref="chatFirstLink" href="https://m.me/petcarebysteven" target="_blank" rel="noopener noreferrer" class="w-full flex items-center gap-3 p-2.5 rounded-2xl bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-blue-900 dark:text-blue-100 border border-blue-200 dark:border-blue-800 transition text-xs font-bold">
                             <svg class="w-5 h-5 fill-current text-blue-600" viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="M12 2C6.477 2 2 6.145 2 11.258c0 2.91 1.45 5.515 3.717 7.185V22l3.391-1.862c.928.257 1.91.396 2.892.396 5.523 0 10-4.145 10-9.258C22 6.145 17.523 2 12 2zm1.066 12.434l-2.562-2.733-5.003 2.733 5.503-5.84 2.625 2.733 4.94-2.733-5.503 5.84z"/>
                             </svg>
                             <span>Facebook Messenger</span>
                         </a>
                     </li>
-                    <li role="none">
-                        <a href="https://wa.me/15133025418?text=Hi%20Steven,%20I'd%20like%20to%20get%20more%20information%20about%20setting%20up%20a%20booking!" @click="trackEvent('whatsapp_click', { placement: 'chat_menu' })" target="_blank" rel="noopener noreferrer" role="menuitem" class="w-full flex items-center gap-3 p-2.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-emerald-900 dark:text-emerald-100 border border-emerald-200 dark:border-emerald-800 transition text-xs font-bold">
+                    <li>
+                        <a href="https://wa.me/15133025418?text=Hi%20Steven,%20I'd%20like%20to%20get%20more%20information%20about%20setting%20up%20a%20booking!" @click="trackEvent('whatsapp_click', { placement: 'chat_menu' })" target="_blank" rel="noopener noreferrer" class="w-full flex items-center gap-3 p-2.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-emerald-900 dark:text-emerald-100 border border-emerald-200 dark:border-emerald-800 transition text-xs font-bold">
                             <svg class="w-5 h-5 fill-current text-emerald-600" viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/>
                             </svg>
                             <span>WhatsApp Chat</span>
                         </a>
                     </li>
-                    <li role="none">
-                        <a href="mailto:support@petcarebysteven.me?subject=Pet%20Sitting%20Inquiry" role="menuitem" class="w-full flex items-center gap-3 p-2.5 rounded-xl bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-200 border border-gray-200 dark:border-gray-600 transition text-xs font-bold">
+                    <li>
+                        <a href="mailto:support@petcarebysteven.me?subject=Pet%20Sitting%20Inquiry" class="w-full flex items-center gap-3 p-2.5 rounded-xl bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-200 border border-gray-200 dark:border-gray-600 transition text-xs font-bold">
                             <span class="text-base" aria-hidden="true">✉️</span>
                             <span>Send Email Message</span>
                         </a>
@@ -2395,7 +2763,7 @@
                 </ul>
             </nav>
             <div class="h-12 w-12 rounded-full overflow-hidden shadow-lg border-2 border-brand-500">
-                <button @click="showChatWidget = !showChatWidget" :aria-expanded="showChatWidget" aria-label="Toggle chat options" class="w-full h-full bg-brand-600 hover:bg-brand-700 text-white flex items-center justify-center transition transform hover:scale-105 focus:outline-none">
+                <button x-ref="chatToggle" @click="showChatWidget = !showChatWidget; if (showChatWidget) $nextTick(() => $refs.chatFirstLink.focus())" :aria-expanded="showChatWidget" aria-label="Toggle chat options" class="w-full h-full bg-brand-600 hover:bg-brand-700 text-white flex items-center justify-center transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
                     <svg x-show="!showChatWidget" class="w-6 h-6 fill-current" viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H5.2L4 17.2V4h16v12z"/>
                     </svg>
@@ -2518,5 +2886,71 @@
         <p class="mt-8 text-sm text-gray-600">Questions or last-minute changes? Message Steven on WhatsApp at 513-302-5418.</p>
     </div>
 
+    <script>
+        (() => {
+            const dialogSelector = '[role="dialog"][aria-modal="true"]';
+            const focusableSelector = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+            let activeDialog = null;
+            let returnFocusTarget = null;
+
+            const getVisibleDialog = () => Array.from(document.querySelectorAll(dialogSelector)).reverse()
+                .find((dialog) => !dialog.hidden && window.getComputedStyle(dialog).display !== 'none');
+
+            const visibleFocusTargets = (dialog) => Array.from(dialog.querySelectorAll(focusableSelector))
+                .filter((element) => element.getClientRects().length > 0);
+
+            const syncDialogFocus = () => {
+                const nextDialog = getVisibleDialog();
+                if (nextDialog && nextDialog !== activeDialog) {
+                    if (!activeDialog) returnFocusTarget = document.activeElement;
+                    activeDialog = nextDialog;
+                    requestAnimationFrame(() => {
+                        if (!activeDialog?.isConnected) return;
+                        (visibleFocusTargets(activeDialog)[0] || activeDialog).focus();
+                    });
+                } else if (!nextDialog && activeDialog) {
+                    const target = returnFocusTarget;
+                    activeDialog = null;
+                    returnFocusTarget = null;
+                    if (target instanceof HTMLElement && target.isConnected) requestAnimationFrame(() => target.focus());
+                }
+            };
+
+            new MutationObserver(syncDialogFocus).observe(document.body, {
+                attributes: true,
+                attributeFilter: ['class', 'style'],
+                childList: true,
+                subtree: true
+            });
+            syncDialogFocus();
+
+            document.addEventListener('keydown', (event) => {
+                syncDialogFocus();
+                if (!activeDialog) return;
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    activeDialog.querySelector('[data-dialog-close]')?.click();
+                    return;
+                }
+                if (event.key !== 'Tab') return;
+
+                const targets = visibleFocusTargets(activeDialog);
+                if (!targets.length) {
+                    event.preventDefault();
+                    activeDialog.focus();
+                    return;
+                }
+                const first = targets[0];
+                const last = targets[targets.length - 1];
+                if (event.shiftKey && (document.activeElement === first || !activeDialog.contains(document.activeElement))) {
+                    event.preventDefault();
+                    last.focus();
+                } else if (!event.shiftKey && (document.activeElement === last || !activeDialog.contains(document.activeElement))) {
+                    event.preventDefault();
+                    first.focus();
+                }
+            });
+        })();
+    </script>
 </body>
 </html>
