@@ -472,6 +472,16 @@ test('quote estimator controls have associated visible labels and stable field n
   }
 });
 
+test('service-area search has a visible associated label and stable field name', async () => {
+  const html = await readFile(path.join(projectRoot, 'index.html'), 'utf8');
+  const searchInput = html.match(/<input\b(?=[^>]*\bid="service-area-search")[^>]*>/)?.[0];
+
+  assert.ok(searchInput);
+  assert.match(html, /<label for="service-area-search"[^>]*>City or ZIP code<\/label>/);
+  assert.match(searchInput, /\bname="serviceAreaQuery"/);
+  assert.match(searchInput, /aria-label="City or ZIP code"/);
+});
+
 test('care-plan requests reject values outside Firestore length boundaries before writing', async () => {
   let requestCount = 0;
   const { app, state } = await loadPawApp({
