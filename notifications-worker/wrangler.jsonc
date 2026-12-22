@@ -6,7 +6,7 @@
   "compatibility_flags": ["nodejs_compat"],
   "vars": {
     "ONESIGNAL_APP_ID": "3ad329ab-90a9-43d9-94a0-fceb39aafa38",
-    "ONESIGNAL_IDENTITY_VERIFICATION_ENFORCED": "false"
+    "ONESIGNAL_IDENTITY_VERIFICATION_ENFORCED": "true"
   },
   "observability": {
     "enabled": true,
