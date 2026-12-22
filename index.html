@@ -80,11 +80,11 @@
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 
     <!-- PWA Manifest & Theme Color -->
-    <link rel="manifest" href="manifest.json?v=6">
+    <link rel="manifest" href="manifest.json?v=7">
     <meta name="theme-color" content="#4f46e5">
 
     <!-- Compiled Local Tailwind CSS Output -->
-    <link rel="stylesheet" href="assets/styles.088bb38d8497.min.css">
+    <link rel="stylesheet" href="assets/styles.7e107677fe0d.min.css">
 
     <!-- OneSignal uses a separate, narrow-scope worker so it does not conflict with this PWA's offline worker. -->
     <script>
@@ -152,7 +152,7 @@
     </script>
 
     <!-- Versioned application bundle; Alpine starts only after pawApp is registered. -->
-    <script defer src="assets/app.51d7df140410.min.js" onerror="window.showPortalLoadError('The client portal could not start. Refresh the page or contact Steven directly.')"></script>
+    <script defer src="assets/app.e1f56ddd94e0.min.js" onerror="window.showPortalLoadError('The client portal could not start. Refresh the page or contact Steven directly.')"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" onerror="window.showPortalLoadError('The client portal could not start. Refresh the page or contact Steven directly.')" onload="if (window.pawApp && window.Alpine) window.markPortalUiReady()"></script>
     <script>
         window.markPortalUiReady = function () {
@@ -280,6 +280,91 @@
         .dark .care-plan-prep { background: #172554; border-color: #3730a3; color: #ffffff; }
         .dark .care-plan-prep-muted { color: #cbd5e1; }
 
+        .home-hero {
+            overflow: hidden;
+            border: 1px solid #26354d;
+            border-radius: 1.5rem;
+            background: #111a2b;
+            box-shadow: none !important;
+        }
+        .home-hero-inner {
+            border: 0 !important;
+            border-radius: inherit;
+            background: #111a2b !important;
+            box-shadow: none !important;
+        }
+
+        .chat-widget-shell { position: relative; z-index: 50; flex: 0 0 3rem; }
+        .chat-widget-menu {
+            position: absolute;
+            top: calc(100% + 4.25rem);
+            right: 0;
+            z-index: 1210;
+            width: min(18rem, calc(100vw - 2rem));
+        }
+        @media (min-width: 768px) {
+            .chat-widget-shell { position: fixed; right: 1.5rem; bottom: 1.5rem; }
+            .chat-widget-menu { position: static; width: 18rem; }
+        }
+
+        .home-editorial-section {
+            border: 0 !important;
+            border-top: 1px solid #d1d5db !important;
+            border-radius: 0 !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            padding: 2rem 0 !important;
+        }
+        .dark main .home-view > .home-editorial-section { border-color: #26354d !important; }
+        .home-editorial-grid > div {
+            border: 0 !important;
+            border-radius: 0 !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            padding: 0 !important;
+        }
+        .home-trust-grid > div + div { border-top: 1px solid #d1d5db; padding-top: 1.5rem !important; }
+        .dark .home-trust-grid > div + div { border-color: #26354d; }
+        .home-services-grid { gap: 0 !important; padding-top: 0 !important; }
+        .home-services-grid > div { padding: 1.25rem 0 !important; }
+        .home-services-grid > div + div { border-top: 1px solid #d1d5db !important; }
+        .dark .home-services-grid > div + div { border-color: #26354d !important; }
+        @media (min-width: 768px) {
+            .home-trust-grid > div + div {
+                border-top: 0;
+                border-left: 1px solid #d1d5db;
+                padding-top: 0 !important;
+                padding-left: 1.5rem !important;
+            }
+            .dark .home-trust-grid > div + div { border-left-color: #26354d; }
+            .home-services-grid > div { padding: 0 1.5rem !important; }
+            .home-services-grid > div:first-child { padding-left: 0 !important; }
+            .home-services-grid > div:last-child { padding-right: 0 !important; }
+            .home-services-grid > div + div {
+                border-top: 0 !important;
+                border-left: 1px solid #d1d5db !important;
+            }
+            .dark .home-services-grid > div + div { border-left-color: #26354d !important; }
+        }
+
+        .trail-card-actions { display: flex; flex-direction: column; align-items: stretch; gap: 0.5rem; }
+        .trail-card-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1rem; }
+        .trail-action-list { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; min-width: 0; }
+        .trail-action-list .trail-action {
+            display: inline-flex;
+            min-width: 44px;
+            min-height: 44px;
+            align-items: center;
+            justify-content: center;
+            padding: 0.5rem;
+            border-radius: 0.5rem;
+            touch-action: manipulation;
+        }
+        .trail-action-list .trail-action:hover { background-color: #eef2ff; }
+        .dark .trail-action-list .trail-action:hover { background-color: #172554; }
+        .trail-action-list .trail-action-danger:hover { background-color: #fef2f2; }
+        .dark .trail-action-list .trail-action-danger:hover { background-color: #450a0a; }
+
         /* Dark-mode depth: page, section, and card surfaces stay visibly distinct. */
         .dark body { background: #090f1d; }
         .dark main > section:not(.rainbow-frame),
@@ -358,14 +443,12 @@
         }
 
         .header-actions { min-width: 0; }
-        .install-prompt { z-index: 1300; right: 1rem; bottom: 6rem; width: min(22rem, calc(100vw - 2rem)); }
+        .install-prompt { margin: 0 auto 1.5rem; width: min(22rem, calc(100vw - 2rem)); }
 
         @media (max-width: 767px) {
             .install-prompt {
-                right: auto;
-                bottom: max(0.25rem, env(safe-area-inset-bottom));
-                left: 0.75rem;
-                width: min(19rem, calc(100vw - 6.5rem));
+                margin-bottom: 1rem;
+                width: min(22rem, calc(100vw - 2rem));
                 padding: 0.625rem;
             }
             .install-prompt > div { gap: 0.5rem; }
@@ -388,28 +471,33 @@
             }
             main :is(input, select, textarea, button) { -webkit-tap-highlight-color: transparent; }
             .site-header-content {
-                align-items: stretch;
+                align-items: center;
                 flex-direction: column;
-                gap: 0.75rem;
-                padding-top: 0.9rem;
-                padding-bottom: 0.75rem;
+                gap: 0.45rem;
+                padding-top: 0.55rem;
+                padding-bottom: 0.45rem;
             }
-            .header-brand { justify-content: center; min-width: 0; }
+            .header-brand { justify-content: flex-start; min-width: 0; }
+            .header-brand > div:first-child { width: 2.5rem; height: 2.5rem; }
             .header-brand-copy { min-width: 0; }
-            .header-brand-copy h1 { font-size: 1.1rem; }
-            .header-brand-copy p { font-size: 0.7rem; }
+            .header-brand-copy h1 { font-size: 1rem; }
+            .header-brand-copy p { font-size: 0.65rem; }
             .header-actions {
                 width: 100%;
-                justify-content: center;
-                flex-wrap: wrap;
-                gap: 0.5rem;
+                justify-content: flex-end;
+                flex-wrap: nowrap;
+                gap: 0.375rem;
             }
             .header-actions > *, .header-actions .profile-actions > * { margin-left: 0 !important; }
-            .header-actions .profile-actions { gap: 0.5rem; }
+            .header-actions .profile-actions { gap: 0.375rem; }
             .header-actions > a,
             .header-actions button {
                 min-height: 2.75rem;
                 justify-content: center;
+                padding-top: 0.45rem;
+                padding-bottom: 0.45rem;
+                padding-left: 0.65rem;
+                padding-right: 0.65rem;
             }
             .profile-modal-dialog {
                 right: 0.75rem;
@@ -487,9 +575,9 @@
         <div class="rainbow-top-bar sticky top-0 z-40"></div>
         <header x-ref="siteHeader" class="bg-white dark:bg-gray-800 shadow-sm border-b border-gray-200 dark:border-gray-700">
             <div class="site-header-content max-w-5xl mx-auto px-4 py-3 flex justify-between items-center">
-                <a href="/" @click.prevent="currentView = 'home'" aria-label="Pet Care by Steven home" class="header-brand flex items-center space-x-3 text-left no-underline">
+                <a href="/" @click.prevent="currentView = 'home'" class="header-brand flex items-center space-x-3 text-left no-underline">
                     <div class="h-12 w-12 shrink-0 transition-transform hover:scale-105">
-                        <img src="android-chrome-192x192.webp" alt="Pet Care by Steven Logo" width="48" height="48" style="aspect-ratio: 1 / 1;" fetchpriority="high" decoding="async" class="w-full h-full object-cover rounded-full shadow-sm" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2264%22 height=%2264%22><text y=%2250%22 font-size=%2240%22>🐾</text></svg>'">
+                        <img src="android-chrome-192x192.webp" alt="" width="48" height="48" style="aspect-ratio: 1 / 1;" fetchpriority="high" decoding="async" class="w-full h-full object-cover rounded-full shadow-sm" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2264%22 height=%2264%22><text y=%2250%22 font-size=%2240%22>🐾</text></svg>'">
                     </div>
                     <div class="header-brand-copy">
                         <h1 class="font-bold text-lg leading-tight text-gray-900 dark:text-white">Pet Care by Steven</h1>
@@ -498,14 +586,14 @@
                 </a>
 
                 <nav class="hidden md:flex items-center space-x-1 bg-gray-100 dark:bg-gray-700/60 p-1 rounded-xl">
-                    <button @click="currentView = 'home'" aria-label="Home" :class="currentView === 'home' ? 'bg-white dark:bg-gray-800 text-brand-600 dark:text-brand-400 shadow-sm' : 'text-gray-600 dark:text-slate-200 hover:text-gray-900 dark:hover:text-white'" class="px-4 py-1.5 rounded-lg text-xs font-bold transition">
+                    <button @click="currentView = 'home'" aria-label="Home" :aria-current="currentView === 'home' ? 'page' : null" :class="currentView === 'home' ? 'bg-white dark:bg-gray-800 text-brand-600 dark:text-brand-400 shadow-sm' : 'text-gray-600 dark:text-slate-200 hover:text-gray-900 dark:hover:text-white'" class="px-4 py-1.5 rounded-lg text-xs font-bold transition">
                         🏠 Home
                     </button>
-                    <button @click="currentView = 'loyalty'" aria-label="Paw Points Portal" :class="currentView === 'loyalty' ? 'bg-white dark:bg-gray-800 text-brand-600 dark:text-brand-400 shadow-sm' : 'text-gray-600 dark:text-slate-200 hover:text-gray-900 dark:hover:text-white'" class="px-4 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1">
+                    <button @click="currentView = 'loyalty'" aria-label="Paw Points Portal" :aria-current="currentView === 'loyalty' ? 'page' : null" :class="currentView === 'loyalty' ? 'bg-white dark:bg-gray-800 text-brand-600 dark:text-brand-400 shadow-sm' : 'text-gray-600 dark:text-slate-200 hover:text-gray-900 dark:hover:text-white'" class="px-4 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1">
                         <span>🐾 Paw Points</span>
                         <span x-show="user && isVerified" class="bg-brand-600 text-white text-[10px] px-1.5 py-0.2 rounded-full" x-text="userData.points || 0"></span>
                     </button>
-                    <button @click="currentView = 'guide'" aria-label="Local Trails Guide" :class="currentView === 'guide' ? 'bg-white dark:bg-gray-800 text-brand-600 dark:text-brand-400 shadow-sm' : 'text-gray-600 dark:text-slate-200 hover:text-gray-900 dark:hover:text-white'" class="px-4 py-1.5 rounded-lg text-xs font-bold transition">
+                    <button @click="currentView = 'guide'" aria-label="Local Trails Guide" :aria-current="currentView === 'guide' ? 'page' : null" :class="currentView === 'guide' ? 'bg-white dark:bg-gray-800 text-brand-600 dark:text-brand-400 shadow-sm' : 'text-gray-600 dark:text-slate-200 hover:text-gray-900 dark:hover:text-white'" class="px-4 py-1.5 rounded-lg text-xs font-bold transition">
                         🌳 Trails Guide
                     </button>
                 </nav>
@@ -531,16 +619,72 @@
                             <span aria-hidden="true">👤</span><span>Profile</span>
                         </button>
                     </template>
+                    <div class="chat-widget-shell flex flex-col items-end space-y-3" @click.stop @keydown.escape.window="if (showChatWidget) { showChatWidget = false; $nextTick(() => $refs.chatToggle.focus()) }">
+                        <nav
+                            x-show="showChatWidget"
+                            aria-label="Chat options"
+                            x-transition:enter="transition ease-out duration-200"
+                            x-transition:enter-start="opacity-0 scale-95 transform translate-y-2"
+                            x-transition:enter-end="opacity-100 scale-100 transform translate-y-0"
+                            x-transition:leave="transition ease-in duration-150"
+                            x-transition:leave-start="opacity-100 scale-100 transform translate-y-0"
+                            x-transition:leave-end="opacity-0 scale-95 transform translate-y-2"
+                            x-cloak
+                            @click.away="showChatWidget = false"
+                            class="chat-widget-menu bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-3xl shadow-2xl p-4 space-y-3">
+
+                            <div class="flex items-center justify-between border-b dark:border-gray-700 pb-2">
+                                <div>
+                                    <h2 class="font-bold text-sm text-gray-900 dark:text-white">Chat with Steven 💬</h2>
+                                    <p class="text-[10px] text-gray-500 dark:text-gray-400">Choose your preferred channel</p>
+                                </div>
+                                <button @click="showChatWidget = false; $refs.chatToggle.focus()" aria-label="Close chat menu" class="min-h-11 min-w-11 text-gray-400 hover:text-gray-600 text-xs font-bold">✕</button>
+                            </div>
+
+                            <ul class="space-y-2">
+                                <li>
+                                    <a x-ref="chatFirstLink" href="https://m.me/petcarebysteven" target="_blank" rel="noopener noreferrer" class="w-full flex items-center gap-3 p-2.5 rounded-2xl bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-blue-900 dark:text-blue-100 border border-blue-200 dark:border-blue-800 transition text-xs font-bold">
+                                        <svg class="w-5 h-5 fill-current text-blue-600" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path d="M12 2C6.477 2 2 6.145 2 11.258c0 2.91 1.45 5.515 3.717 7.185V22l3.391-1.862c.928.257 1.91.396 2.892.396 5.523 0 10-4.145 10-9.258C22 6.145 17.523 2 12 2zm1.066 12.434l-2.562-2.733-5.003 2.733 5.503-5.84 2.625 2.733 4.94-2.733-5.503 5.84z"/>
+                                        </svg>
+                                        <span>Facebook Messenger</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="https://wa.me/15133025418?text=Hi%20Steven,%20I'd%20like%20to%20get%20more%20information%20about%20setting%20up%20a%20booking!" @click="trackEvent('whatsapp_click', { placement: 'chat_menu' })" target="_blank" rel="noopener noreferrer" class="w-full flex items-center gap-3 p-2.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-emerald-900 dark:text-emerald-100 border border-emerald-200 dark:border-emerald-800 transition text-xs font-bold">
+                                        <svg class="w-5 h-5 fill-current text-emerald-600" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/>
+                                        </svg>
+                                        <span>WhatsApp Chat</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="mailto:support@petcarebysteven.me?subject=Pet%20Sitting%20Inquiry" class="w-full flex items-center gap-3 p-2.5 rounded-xl bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-200 border border-gray-200 dark:border-gray-600 transition text-xs font-bold">
+                                        <span class="text-base" aria-hidden="true">✉️</span>
+                                        <span>Send Email Message</span>
+                                    </a>
+                                </li>
+                            </ul>
+                        </nav>
+                        <div class="h-12 w-12 rounded-full overflow-hidden shadow-lg border-2 border-brand-500">
+                            <button x-ref="chatToggle" @click="showChatWidget = !showChatWidget; if (showChatWidget) $nextTick(() => $refs.chatFirstLink.focus())" :aria-expanded="showChatWidget" aria-label="Toggle chat options" class="w-full h-full bg-brand-600 hover:bg-brand-700 text-white flex items-center justify-center transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
+                                <svg x-show="!showChatWidget" class="w-6 h-6 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H5.2L4 17.2V4h16v12z"/>
+                                </svg>
+                                <span x-show="showChatWidget" class="text-lg font-bold" x-cloak>✕</span>
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
             <div class="flex md:hidden border-t border-gray-100 dark:border-gray-700/50 bg-gray-50/80 dark:bg-gray-800/80 px-4 py-2 justify-around text-xs font-bold">
-                <button @click="currentView = 'home'" aria-label="Home" :class="currentView === 'home' ? 'text-brand-600 dark:text-brand-400 underline underline-offset-4' : 'text-gray-500 dark:text-slate-300'" class="min-h-11 flex-1 px-2">
+                <button @click="currentView = 'home'" aria-label="Home" :aria-current="currentView === 'home' ? 'page' : null" :class="currentView === 'home' ? 'text-brand-600 dark:text-brand-400 underline underline-offset-4' : 'text-gray-500 dark:text-slate-300'" class="min-h-11 flex-1 px-2">
                     🏠 Home
                 </button>
-                <button @click="currentView = 'loyalty'" aria-label="Paw Points Portal" :class="currentView === 'loyalty' ? 'text-brand-600 dark:text-brand-400 underline underline-offset-4' : 'text-gray-500 dark:text-slate-300'" class="min-h-11 flex-1 px-2">
+                <button @click="currentView = 'loyalty'" aria-label="Paw Points Portal" :aria-current="currentView === 'loyalty' ? 'page' : null" :class="currentView === 'loyalty' ? 'text-brand-600 dark:text-brand-400 underline underline-offset-4' : 'text-gray-500 dark:text-slate-300'" class="min-h-11 flex-1 px-2">
                     🐾 Paw Points
                 </button>
-                <button @click="currentView = 'guide'" aria-label="Local Trails Guide" :class="currentView === 'guide' ? 'text-brand-600 dark:text-brand-400 underline underline-offset-4' : 'text-gray-500 dark:text-slate-300'" class="min-h-11 flex-1 px-2">
+                <button @click="currentView = 'guide'" aria-label="Local Trails Guide" :aria-current="currentView === 'guide' ? 'page' : null" :class="currentView === 'guide' ? 'text-brand-600 dark:text-brand-400 underline underline-offset-4' : 'text-gray-500 dark:text-slate-300'" class="min-h-11 flex-1 px-2">
                     🌳 Trails
                 </button>
             </div>
@@ -574,13 +718,13 @@
             <!-- HOME VIEW -->
             <template x-if="!loading && currentView === 'home'">
             <div class="home-view flex flex-col space-y-8">
-                <section class="rainbow-frame shadow-xl">
-                    <div class="rainbow-frame-inner bg-indigo-600 dark:bg-[#111827] text-white p-8 md:p-12 relative flex flex-col md:flex-row items-center justify-between gap-8 border border-transparent dark:border-gray-800 transition-colors">
-                        <div class="space-y-4 max-w-xl text-center md:text-left z-10">
-                            <span class="inline-block text-[11px] font-bold uppercase tracking-wider text-white">Trusted Local Pet Sitting</span>
-                            <h2 class="text-3xl md:text-5xl font-black leading-tight text-white">Pet Care by Steven: Dedicated In-Home Sitting & Dog Walking</h2>
-                            <p class="text-indigo-100 dark:text-gray-300 text-sm md:text-base leading-relaxed">
-                                Welcome to Pet Care by Steven! We provide reliable, experienced, and loving pet sitting and dog walking services tailored to your pet's exact schedule and routine.
+                <section class="home-hero shadow-none">
+                    <div class="home-hero-inner bg-indigo-600 dark:bg-[#111827] text-white p-8 md:p-12 relative flex flex-col md:flex-row items-center justify-between gap-8 border border-transparent dark:border-gray-800 transition-colors">
+                        <div class="space-y-4 max-w-2xl text-center md:text-left z-10">
+                            <span class="inline-block text-xs font-semibold uppercase tracking-wider text-white">Cincinnati and nearby communities</span>
+                            <h2 class="text-3xl md:text-5xl font-black leading-tight text-white">In-home pet sitting &amp; dog walking in Cincinnati</h2>
+                            <p class="text-indigo-100 dark:text-gray-300 text-base leading-relaxed">
+                                Tell Steven what your pet needs: a neighborhood walk, in-home pet sitting, or a free 30-minute Meet &amp; Greet.
                             </p>
                             <div class="pt-4 flex flex-col sm:flex-row items-center gap-4 justify-center md:justify-start">
                                 <a href="#care-plan" @click="trackEvent('care_plan_cta_click', { placement: 'hero' })" aria-label="Request a Care Plan" class="w-full sm:w-auto bg-white/80 hover:bg-white text-indigo-950 px-8 py-4 rounded-2xl font-bold text-base shadow-md transition text-center flex items-center justify-center gap-2 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2">
@@ -646,13 +790,13 @@
                     </a>
                 </section>
 
-                <section class="bg-white dark:bg-[#111827] border border-gray-100 dark:border-gray-800 rounded-3xl p-8 md:p-10 shadow-xl space-y-7">
+                <section class="home-editorial-section home-trust-section space-y-7">
                     <div class="section-heading">
                         <span class="text-[11px] font-black uppercase tracking-widest text-brand-600 dark:text-brand-400">Why Pet Parents Choose Us</span>
                         <h2 class="text-3xl font-extrabold text-gray-900 dark:text-white">Transparent trust, safety, and local expertise</h2>
-                        <p class="text-sm text-gray-500 dark:text-gray-400">Built for consistency, communication, and real in-home care.</p>
+                        <p class="text-base text-gray-600 dark:text-gray-300">Built for consistency, communication, and real in-home care.</p>
                     </div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="home-editorial-grid home-trust-grid grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div class="bg-gray-50 dark:bg-[#0d1117] border border-gray-200 dark:border-gray-800 rounded-2xl p-6 space-y-4">
                             <h3 class="font-bold text-lg text-gray-900 dark:text-white">Verified Trust Signals</h3>
                             <div class="flex flex-wrap gap-3 text-xs font-bold text-emerald-700 dark:text-emerald-300">
@@ -674,34 +818,31 @@
                     </div>
                 </section>
 
-                <section class="bg-white dark:bg-[#111827] border border-gray-100 dark:border-gray-800 rounded-3xl p-8 md:p-10 shadow-xl space-y-6">
+                <section class="home-editorial-section home-services-section space-y-6">
                     <div class="text-center max-w-lg mx-auto space-y-1">
                         <h2 class="text-2xl font-extrabold text-gray-900 dark:text-white">Our Pet Care Services</h2>
-                        <p class="text-xs text-gray-500 dark:text-gray-400">Professional care designed to keep your pets happy, safe, and exercised.</p>
+                        <p class="text-base text-gray-600 dark:text-gray-300">Professional care designed to keep your pets happy, safe, and exercised.</p>
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
+                    <div class="home-editorial-grid home-services-grid grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
                         <div class="bg-gray-50 dark:bg-[#0d1117] border dark:border-gray-800 p-6 rounded-2xl space-y-3 shadow-sm">
-                            <div class="text-3xl" aria-hidden="true">🐕‍🦺</div>
                             <h3 class="font-bold text-base text-gray-900 dark:text-white">Dog Walking</h3>
-                            <p class="text-xs font-bold text-brand-600 dark:text-brand-400">Typical Range: $18–$40 / visit</p>
-                            <p class="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">
+                            <p class="text-sm font-bold text-brand-600 dark:text-brand-400">Typical Range: $18–$40 / visit</p>
+                            <p class="text-base text-gray-700 dark:text-gray-200 leading-relaxed">
                                 Structured neighborhood walks, fresh water refills, treat distribution, and real-time updates for every stroll.
                             </p>
                         </div>
                         <div class="bg-gray-50 dark:bg-[#0d1117] border dark:border-gray-800 p-6 rounded-2xl space-y-3 shadow-sm">
-                            <div class="text-3xl" aria-hidden="true">🏡</div>
                             <h3 class="font-bold text-base text-gray-900 dark:text-white">In-Home Sitting Visits</h3>
-                            <p class="text-xs font-bold text-brand-600 dark:text-brand-400">Typical Range: $18–$40 / visit</p>
-                            <p class="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">
+                            <p class="text-sm font-bold text-brand-600 dark:text-brand-400">Typical Range: $18–$40 / visit</p>
+                            <p class="text-base text-gray-700 dark:text-gray-200 leading-relaxed">
                                 Drop-in visits for dogs and cats. Feeding, litter box maintenance, playtime, medication administration, and cuddles.
                             </p>
                         </div>
                         <div class="bg-gray-50 dark:bg-[#0d1117] border dark:border-gray-800 p-6 rounded-2xl space-y-3 shadow-sm">
-                            <div class="text-3xl" aria-hidden="true">🎁</div>
                             <h3 class="font-bold text-base text-gray-900 dark:text-white">Paw Points Loyalty</h3>
-                            <p class="text-xs font-bold text-brand-600 dark:text-brand-400">10 pts per $1 + tier bonuses</p>
-                            <p class="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">
+                            <p class="text-sm font-bold text-brand-600 dark:text-brand-400">10 pts per $1 + tier bonuses</p>
+                            <p class="text-base text-gray-700 dark:text-gray-200 leading-relaxed">
                                 Every $1 spent earns 10 Paw Points! Redeem your points for discounts off future walks and sitting visits directly in your portal.
                             </p>
                         </div>
@@ -734,17 +875,32 @@
                         <p class="care-plan-prep-muted text-[11px] mt-1">Pet type and count · dates needed · your city/ZIP · care routine or medication notes</p>
                     </div>
                     <form @submit.prevent="submitCarePlanRequest()" class="max-w-3xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <input type="text" x-model.trim="carePlanForm.name" required minlength="1" maxlength="100" autocomplete="name" placeholder="Your name" aria-label="Your name" class="w-full px-4 py-3.5 rounded-2xl border border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-sm outline-none focus:ring-2 focus:ring-brand-500">
-                        <input type="email" x-model.trim="carePlanForm.email" required minlength="3" maxlength="254" autocomplete="email" placeholder="Email address" aria-label="Email address" class="w-full px-4 py-3.5 rounded-2xl border border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-sm outline-none focus:ring-2 focus:ring-brand-500">
-                        <input type="tel" x-model.trim="carePlanForm.phone" required minlength="7" maxlength="40" autocomplete="tel" placeholder="Phone number" aria-label="Phone number" class="w-full px-4 py-3.5 rounded-2xl border border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-sm outline-none focus:ring-2 focus:ring-brand-500">
-                        <select x-model="carePlanForm.source" aria-label="How did you find us" class="w-full px-4 py-3.5 rounded-2xl border border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+                        <div>
+                            <label for="care-plan-name" class="mb-1 block text-sm font-semibold text-gray-700 dark:text-gray-200">Your name</label>
+                            <input id="care-plan-name" type="text" x-model.trim="carePlanForm.name" required minlength="1" maxlength="100" autocomplete="name" placeholder="Your name" class="w-full px-4 py-3.5 rounded-2xl border border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                        <div>
+                            <label for="care-plan-email" class="mb-1 block text-sm font-semibold text-gray-700 dark:text-gray-200">Email address</label>
+                            <input id="care-plan-email" type="email" x-model.trim="carePlanForm.email" required minlength="3" maxlength="254" autocomplete="email" placeholder="Email address" class="w-full px-4 py-3.5 rounded-2xl border border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                        <div>
+                            <label for="care-plan-phone" class="mb-1 block text-sm font-semibold text-gray-700 dark:text-gray-200">Phone number</label>
+                            <input id="care-plan-phone" type="tel" x-model.trim="carePlanForm.phone" required minlength="7" maxlength="40" autocomplete="tel" placeholder="Phone number" class="w-full px-4 py-3.5 rounded-2xl border border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                        <div>
+                            <label for="care-plan-source" class="mb-1 block text-sm font-semibold text-gray-700 dark:text-gray-200">How did you find us?</label>
+                            <select id="care-plan-source" x-model="carePlanForm.source" class="w-full px-4 py-3.5 rounded-2xl border border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-sm outline-none focus:ring-2 focus:ring-brand-500">
                             <option value="">How did you find us?</option>
                             <option>Google Search</option>
                             <option>Referral</option>
                             <option>Social Media</option>
                             <option>Other</option>
-                        </select>
-                        <textarea x-model.trim="carePlanForm.details" required minlength="8" maxlength="2000" rows="4" placeholder="Tell us about your pets, needed services, and preferred timeline" aria-label="Pet care request details" class="w-full px-4 py-3.5 rounded-2xl border border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-sm outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+                            </select>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label for="care-plan-details" class="mb-1 block text-sm font-semibold text-gray-700 dark:text-gray-200">Pet care request details</label>
+                            <textarea id="care-plan-details" x-model.trim="carePlanForm.details" required minlength="8" maxlength="2000" rows="4" placeholder="Tell us about your pets, needed services, and preferred timeline" class="w-full px-4 py-3.5 rounded-2xl border border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-sm outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+                        </div>
                         <input type="text" x-model="carePlanForm.honey" tabindex="-1" autocomplete="off" aria-hidden="true" class="hidden">
                         <div x-show="carePlanStatus.success" x-cloak class="md:col-span-2 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 rounded-2xl p-5 text-left space-y-2" aria-live="polite">
                             <p class="font-extrabold text-emerald-950 dark:text-emerald-100">✓ Your care-plan request is received.</p>
@@ -931,13 +1087,13 @@
 
                 <section class="bg-white dark:bg-[#111827] border border-gray-100 dark:border-gray-800 rounded-3xl p-8 md:p-10 shadow-xl">
                     <div class="flex flex-col md:flex-row items-center gap-8">
-                        <div class="w-28 h-28 shrink-0 rounded-full overflow-hidden shadow-md border-2 border-brand-500">
-                            <img src="android-chrome-192x192.webp" alt="Portrait of Steven, the pet care provider" width="112" height="112" style="aspect-ratio: 1 / 1;" decoding="async" class="w-full h-full object-cover rounded-full" loading="lazy">
+                        <div class="w-36 h-36 shrink-0 rounded-full overflow-hidden shadow-md border-2 border-brand-500">
+                            <img src="assets/file_0000000069a081f5b05fd9e948e5a81b.png" alt="Portrait of Steven, the pet care provider" width="144" height="144" style="aspect-ratio: 1 / 1;" decoding="async" class="w-full h-full object-cover rounded-full" loading="lazy">
                         </div>
                         <div class="space-y-3 text-center md:text-left">
                             <span class="text-[10px] font-extrabold uppercase tracking-widest text-brand-600 dark:text-brand-400">About Your Pet Care Provider</span>
                             <h2 class="text-xl font-bold text-gray-900 dark:text-white">Meet Steven</h2>
-                            <p class="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">
+                            <p class="text-base text-gray-700 dark:text-gray-200 leading-relaxed">
                                 With years of hands-on experience caring for cats and dogs, I am dedicated to providing a comfortable, stress-free routine for your furry family members. Whether it's high-energy daily walks or quiet drop-in cuddles, every visit is managed with safety, clear communication, and personalized care.
                             </p>
                             <div class="pt-1 flex flex-wrap justify-center md:justify-start gap-2 text-[11px] font-bold text-gray-700 dark:text-gray-300">
@@ -1050,14 +1206,14 @@
                     <h2 class="text-xl font-bold text-center text-gray-900 dark:text-white" x-text="authMode === 'login' ? 'Welcome Back' : (authMode === 'signup' ? 'Create Account' : 'Reset Password')"></h2>
 
                     <div x-show="authMode !== 'forgot'">
-                        <button @click="handleGoogleAuth()" aria-label="Continue with Google" class="w-full flex items-center justify-center gap-3 py-3 px-4 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-750 text-gray-700 dark:text-gray-200 font-semibold rounded-2xl border border-gray-300 dark:border-gray-700 text-sm shadow-sm transition">
+                        <button type="button" @click="handleGoogleAuth()" :disabled="authSubmitting" :aria-busy="authSubmitting" aria-label="Continue with Google" class="min-h-11 w-full flex items-center justify-center gap-3 py-3 px-4 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-750 text-gray-700 dark:text-gray-200 font-semibold rounded-2xl border border-gray-300 dark:border-gray-700 text-sm shadow-sm transition disabled:cursor-wait disabled:opacity-60">
                             <svg class="w-4 h-4" viewBox="0 0 24 24">
                                 <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
                                 <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
                                 <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
                                 <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
                             </svg>
-                            <span>Continue with Google</span>
+                            <span x-text="authSubmitting ? 'Please wait…' : 'Continue with Google'"></span>
                         </button>
                         <div class="relative my-4">
                             <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-gray-200 dark:border-gray-800"></div></div>
@@ -1065,7 +1221,7 @@
                         </div>
                     </div>
 
-                    <form x-show="authMode !== 'forgot'" @submit.prevent="handleAuth()" class="space-y-4 text-xs">
+                    <form x-show="authMode !== 'forgot'" @submit.prevent="handleAuth()" :aria-busy="authSubmitting" class="space-y-4 text-xs">
                         <template x-if="authMode === 'signup'">
                             <div>
                                 <label class="block font-medium text-gray-700 dark:text-gray-300 mb-1">Full Name</label>
@@ -1079,7 +1235,7 @@
                         <div>
                             <div class="flex justify-between items-center mb-1">
                                 <label class="block font-medium text-gray-700 dark:text-gray-300">Password</label>
-                                <button type="button" x-show="authMode === 'login'" @click="authMode = 'forgot'; authError = ''; authSuccess = ''" class="text-[11px] text-brand-600 dark:text-brand-400 hover:underline">
+                                <button type="button" x-show="authMode === 'login'" :disabled="authSubmitting" @click="authMode = 'forgot'; authError = ''; authSuccess = ''" class="text-[11px] text-brand-600 dark:text-brand-400 hover:underline disabled:opacity-50">
                                     Forgot password?
                                 </button>
                             </div>
@@ -1091,26 +1247,24 @@
                                 <input type="text" x-model="authForm.refCode" placeholder="e.g. PAW-12345" aria-label="Referral Code" class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 text-sm focus:ring-2 focus:ring-brand-500 outline-none uppercase font-mono">
                             </div>
                         </template>
-                        <p x-show="authError" x-text="authError" class="text-xs text-red-500 font-medium"></p>
-                        <p x-show="authSuccess" x-text="authSuccess" class="text-xs text-emerald-600 font-medium"></p>
-                        <button type="submit" class="w-full py-3 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-2xl text-sm transition shadow-sm" x-text="authMode === 'login' ? 'Log In' : 'Sign Up'"></button>
+                        <p x-show="authError" x-text="authError" role="alert" class="text-sm text-red-700 dark:text-red-300 font-medium"></p>
+                        <p x-show="authSuccess" x-text="authSuccess" role="status" aria-live="polite" class="text-sm text-emerald-700 dark:text-emerald-300 font-medium"></p>
+                        <button type="submit" :disabled="authSubmitting" :aria-busy="authSubmitting" class="min-h-11 w-full py-3 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-2xl text-sm transition shadow-sm disabled:cursor-wait disabled:opacity-60" x-text="authSubmitting ? 'Working…' : (authMode === 'login' ? 'Log In' : 'Sign Up')"></button>
                     </form>
 
-                    <form x-show="authMode === 'forgot'" @submit.prevent="handleForgotPassword()" class="space-y-4 text-xs" x-cloak>
+                    <form x-show="authMode === 'forgot'" @submit.prevent="handleForgotPassword()" :aria-busy="authSubmitting" class="space-y-4 text-xs" x-cloak>
                         <p class="text-gray-500 dark:text-gray-400">Enter your email address and we'll send you a link to reset your password.</p>
                         <div>
                             <label class="block font-medium text-gray-700 dark:text-gray-300 mb-1">Email Address</label>
                             <input type="email" x-model="authForm.email" required aria-label="Email Address" class="w-full px-3 py-2.5 rounded-xl border dark:border-gray-700 dark:bg-gray-800 text-sm focus:ring-2 focus:ring-brand-500 outline-none">
                         </div>
-                        <p x-show="authError" x-text="authError" class="text-xs text-red-500 font-medium"></p>
-                        <p x-show="authSuccess" x-text="authSuccess" class="text-xs text-emerald-600 font-medium"></p>
-                        <button type="submit" class="w-full py-3 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-2xl text-sm transition shadow-sm">
-                            Send Reset Link
-                        </button>
+                        <p x-show="authError" x-text="authError" role="alert" class="text-sm text-red-700 dark:text-red-300 font-medium"></p>
+                        <p x-show="authSuccess" x-text="authSuccess" role="status" aria-live="polite" class="text-sm text-emerald-700 dark:text-emerald-300 font-medium"></p>
+                        <button type="submit" :disabled="authSubmitting" :aria-busy="authSubmitting" class="min-h-11 w-full py-3 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-2xl text-sm transition shadow-sm disabled:cursor-wait disabled:opacity-60" x-text="authSubmitting ? 'Sending…' : 'Send Reset Link'"></button>
                     </form>
 
                     <div class="mt-4 text-center text-xs text-gray-500">
-                        <button @click="authMode = authMode === 'login' ? 'signup' : 'login'; authError = ''; authSuccess = ''" class="text-brand-600 dark:text-brand-400 hover:underline">
+                        <button :disabled="authSubmitting" @click="authMode = authMode === 'login' ? 'signup' : 'login'; authError = ''; authSuccess = ''" class="text-brand-600 dark:text-brand-400 hover:underline disabled:opacity-50">
                             <span x-text="authMode === 'login' ? 'Need an account? Sign up' : (authMode === 'signup' ? 'Already have an account? Log in' : '← Back to Log In')"></span>
                         </button>
                     </div>
@@ -1613,6 +1767,7 @@
                         </div>
                     </div>
                 </template>
+                <template x-if="user && isVerified">
                 <section x-data="{
                     formatTimestamp(value) {
                         try {
@@ -1646,7 +1801,9 @@
                         </template>
                     </ol>
                 </section>
+                </template>
 
+                <template x-if="user && isVerified">
                 <section aria-labelledby="notification-preferences-title" class="bg-white dark:bg-[#111827] border border-gray-100 dark:border-gray-800 p-6 md:p-8 rounded-3xl shadow-xl space-y-4">
                     <header class="border-b border-gray-200 dark:border-gray-800 pb-4">
                         <h2 id="notification-preferences-title" class="text-lg font-extrabold text-gray-900 dark:text-white">Notification preferences</h2>
@@ -1678,6 +1835,7 @@
                         <button type="submit" :disabled="saveState === 'saving'" class="min-h-11 w-full rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-700 disabled:cursor-wait disabled:bg-brand-700 disabled:opacity-100 sm:w-auto" x-text="saveState === 'saving' ? 'Saving…' : 'Save notification preferences'"></button>
                     </form>
                 </section>
+                </template>
             </div>
             </template>
 
@@ -1689,7 +1847,7 @@
                         <div>
                             <span class="text-[10px] uppercase font-extrabold tracking-widest bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 px-3.5 py-1 rounded-full">Community Crowdsourced</span>
                             <h2 class="font-extrabold text-2xl text-gray-900 dark:text-white mt-2">Local Dog Walking & Trail Guide 🐾</h2>
-                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Discover favorite local walking spots shared by Steven and fellow local pet owners.</p>
+                            <p class="text-base text-gray-600 dark:text-gray-300 mt-1">Discover favorite local walking spots shared by Steven and fellow local pet owners.</p>
                         </div>
                         <button @click="showAddTrailModal = true" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-3 rounded-2xl text-xs transition shadow-md shrink-0">
                             + Submit a Trail
@@ -1702,10 +1860,13 @@
                             <span class="text-[10px] text-gray-500 dark:text-gray-400">Select a trail below to locate it.</span>
                         </div>
                         <div id="trail-map" class="border border-gray-200 dark:border-gray-700 overflow-hidden bg-gray-100 dark:bg-gray-800" aria-label="Interactive trail map"></div>
-                        <p class="text-[10px] text-gray-500 dark:text-gray-400">Pins are shown for trails with a shared map location. Other listings open a map search.</p>
+                            <p class="text-sm text-gray-600 dark:text-gray-300">Pins are shown for trails with a shared map location. Other listings open a map search.</p>
                     </div>
 
                     <!-- Trails Grid -->
+                    <p x-show="communityTrails.length === 0" role="status" class="text-sm text-gray-600 dark:text-gray-300">
+                        No community trails are listed right now. Use “Submit a Trail” to share a local walking spot.
+                    </p>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <template x-for="trail in communityTrails" :key="trail.id">
                             <article class="bg-gray-50 dark:bg-[#0d1117] border dark:border-gray-800 p-5 rounded-2xl space-y-3 shadow-sm flex flex-col hover:border-brand-400 dark:hover:border-brand-500 transition">
@@ -1714,23 +1875,25 @@
                                         <h3 class="font-bold text-base text-gray-900 dark:text-white" x-text="trail.title"></h3>
                                         <span class="text-[10px] bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 px-2.5 py-0.5 rounded-full font-bold uppercase" x-text="trail.location"></span>
                                     </div>
-                                    <p class="text-xs text-gray-600 dark:text-gray-300 leading-relaxed" x-text="trail.description"></p>
+                                    <p class="text-base text-gray-700 dark:text-gray-200 leading-relaxed" x-text="trail.description"></p>
                                     <p x-show="trail.petFriendly" class="text-[11px] font-bold text-brand-600 dark:text-brand-400" x-text="`🐾 ${trail.petFriendly}`"></p>
                                     <p x-show="trail.bestTime || (trail.safety && trail.safety.length)" class="text-[10px] text-amber-700 dark:text-amber-300" x-text="trailSafetyLabel(trail)"></p>
                                 </div>
-                                    <div class="flex justify-between items-center pt-3 border-t dark:border-gray-800 text-[11px] text-gray-400 mt-2">
-                                        <span x-text="`Submitted by: ${trail.author || 'Local Pet Owner'}`"></span>
-                                        <div class="flex items-center gap-3">
-                                            <button type="button" @click="openTrailComments(trail)" class="min-h-11 px-1 text-brand-600 dark:text-brand-400 font-bold hover:underline">💬 Discuss</button>
-                                            <span class="text-emerald-600 dark:text-emerald-400 font-bold" x-text="trailAmenitiesLabel(trail)"></span>
-                                            <button @click.stop="focusTrailMap(trail)" class="text-brand-600 dark:text-brand-400 font-bold hover:underline">Map</button>
-                                            <button x-show="user" @click.stop="toggleSavedTrail(trail.id)" class="font-bold" :class="isTrailSaved(trail.id) ? 'text-amber-600 dark:text-amber-400' : 'text-gray-400 hover:text-amber-500'" x-text="isTrailSaved(trail.id) ? '★ Saved' : '☆ Save'"></button>
-                                            <button @click.stop="upvoteTrail(trail.id)" aria-label="Upvote Trail" class="flex items-center gap-1 transition-colors" :class="(trail.upvoters && user && trail.upvoters.includes(user.uid)) ? 'text-brand-500' : 'text-gray-400 hover:text-brand-400'">
+                                    <div class="trail-card-actions pt-3 border-t dark:border-gray-800 text-[11px] text-gray-500 dark:text-gray-400 mt-2">
+                                        <div class="trail-card-meta">
+                                            <span x-text="`Submitted by: ${trail.author || 'Local Pet Owner'}`"></span>
+                                            <span class="text-emerald-700 dark:text-emerald-300 font-bold" x-text="trailAmenitiesLabel(trail)"></span>
+                                        </div>
+                                        <div class="trail-action-list">
+                                            <button type="button" @click.stop="openTrailComments(trail)" class="trail-action text-brand-600 dark:text-brand-400 font-bold hover:bg-indigo-50 dark:hover:bg-indigo-950/40">Discuss</button>
+                                            <button type="button" @click.stop="focusTrailMap(trail)" aria-label="Show trail on map" class="trail-action text-brand-600 dark:text-brand-400 font-bold hover:bg-indigo-50 dark:hover:bg-indigo-950/40">Map</button>
+                                            <button x-show="user" type="button" @click.stop="toggleSavedTrail(trail.id)" :aria-pressed="isTrailSaved(trail.id)" :aria-label="isTrailSaved(trail.id) ? 'Remove saved trail' : 'Save trail'" class="trail-action font-bold hover:bg-amber-50 dark:hover:bg-amber-950/30" :class="isTrailSaved(trail.id) ? 'text-amber-700 dark:text-amber-300' : 'text-gray-600 dark:text-gray-300'" x-text="isTrailSaved(trail.id) ? '★ Saved' : '☆ Save'"></button>
+                                            <button type="button" @click.stop="upvoteTrail(trail.id)" :disabled="trail.isStatic" :aria-pressed="Boolean(user && trail.upvoters && trail.upvoters.includes(user.uid))" :aria-label="trail.isStatic ? 'Voting unavailable for this trail' : 'Upvote trail, ' + (trail.votes || 0) + ' votes'" :title="trail.isStatic ? 'Voting is unavailable for this trail.' : 'Upvote this trail'" class="trail-action flex items-center gap-1 transition-colors hover:bg-indigo-50 dark:hover:bg-indigo-950/40 disabled:cursor-not-allowed disabled:opacity-60" :class="(trail.upvoters && user && trail.upvoters.includes(user.uid)) ? 'text-brand-600 dark:text-brand-300' : 'text-gray-600 dark:text-gray-300'">
                                                 <span class="text-sm">▲</span>
                                                 <span class="font-bold text-xs" x-text="trail.votes || 0"></span>
                                             </button>
-                                            <button x-show="isAdmin && adminModeActive && !trail.isStatic" @click.stop="deleteTrail(trail)" aria-label="Delete Trail" class="text-red-500 hover:text-red-600 font-bold">Delete</button>
-                                            <button x-show="user" @click.stop="openTrailReport(trail)" class="text-gray-400 hover:text-red-500 font-bold">Flag</button>
+                                            <button x-show="isAdmin && adminModeActive && !trail.isStatic" type="button" @click.stop="deleteTrail(trail)" aria-label="Delete trail" class="trail-action text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/30 font-bold">Delete</button>
+                                            <button x-show="user" type="button" @click.stop="openTrailReport(trail)" class="trail-action text-gray-600 dark:text-gray-300 hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950/30 dark:hover:text-red-300 font-bold">Flag</button>
                                         </div>
                                     </div>
                             </article>
@@ -1840,8 +2003,10 @@
                             <p class="text-xs text-gray-700 dark:text-gray-300 mt-1 whitespace-pre-line" x-text="comment.message"></p>
                         </div>
                     </template>
-                    <p x-show="trailCommentsLoading" class="text-xs text-gray-500 dark:text-gray-400 text-center py-3">Loading comments…</p>
-                    <p x-show="!trailCommentsLoading && trailComments.length === 0" class="text-xs text-gray-500 dark:text-gray-400 text-center py-3">Be the first to share a trail tip.</p>
+                    <p x-show="trailCommentsLoading" role="status" aria-live="polite" class="text-sm text-gray-600 dark:text-gray-300 text-center py-3">Loading comments…</p>
+                    <p x-show="trailCommentsError" x-text="trailCommentsError" role="alert" class="text-sm text-red-700 dark:text-red-300 text-center py-3"></p>
+                    <p x-show="!trailCommentsLoading && !trailCommentsError && trailComments.length === 0" class="text-sm text-gray-600 dark:text-gray-300 text-center py-3">Be the first to share a trail tip.</p>
+                    <button x-show="trailCommentsError || trailCommentsLoading" type="button" @click="loadTrailComments()" :disabled="trailCommentsLoading" class="min-h-11 rounded-lg border border-gray-300 px-4 py-2 text-sm font-bold text-gray-800 hover:bg-gray-100 disabled:cursor-wait disabled:opacity-60 dark:border-gray-700 dark:text-gray-100 dark:hover:bg-gray-800" x-text="trailCommentsLoading ? 'Loading comments…' : 'Try again'"></button>
                 </div>
                 <template x-if="user">
                     <form @submit.prevent="submitTrailComment()" class="space-y-2 border-t dark:border-gray-800 pt-4">
@@ -2699,7 +2864,7 @@
         </template>
 
         <!-- LIGHTWEIGHT PWA INSTALL PROMPT (REPLACES HEADER BUTTON) -->
-        <aside x-show="showInstallBanner" x-transition x-cloak class="install-prompt fixed rounded-2xl border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-[#111827] p-4 shadow-2xl" aria-label="Install app prompt">
+        <aside x-show="showInstallBanner" x-transition x-cloak class="install-prompt rounded-2xl border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-[#111827] p-4 shadow-2xl" aria-label="Install app prompt">
             <div class="flex gap-3">
                 <div class="shrink-0 rounded-xl bg-indigo-100 dark:bg-indigo-950/70 p-2 text-xl">📱</div>
                 <div class="min-w-0 flex-1">
@@ -2714,64 +2879,6 @@
             </div>
         </aside>
 
-        <!-- FLOATING ACCESSIBLE MULTI-CHANNEL CHAT WIDGET -->
-        <div class="fixed bottom-6 right-6 z-50 flex flex-col items-end space-y-3" @keydown.escape.window="if (showChatWidget) { showChatWidget = false; $nextTick(() => $refs.chatToggle.focus()) }">
-            <nav 
-                x-show="showChatWidget" 
-                aria-label="Chat options"
-                x-transition:enter="transition ease-out duration-200"
-                x-transition:enter-start="opacity-0 scale-95 transform translate-y-2"
-                x-transition:enter-end="opacity-100 scale-100 transform translate-y-0"
-                x-transition:leave="transition ease-in duration-150"
-                x-transition:leave-start="opacity-100 scale-100 transform translate-y-0"
-                x-transition:leave-end="opacity-0 scale-95 transform translate-y-2"
-                x-cloak
-                @click.away="showChatWidget = false"
-                class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-3xl shadow-2xl w-72 p-4 space-y-3">
-                
-                <div class="flex items-center justify-between border-b dark:border-gray-700 pb-2">
-                    <div>
-                        <h2 class="font-bold text-sm text-gray-900 dark:text-white">Chat with Steven 💬</h2>
-                        <p class="text-[10px] text-gray-500 dark:text-gray-400">Choose your preferred channel</p>
-                    </div>
-                    <button @click="showChatWidget = false; $refs.chatToggle.focus()" aria-label="Close chat menu" class="min-h-11 min-w-11 text-gray-400 hover:text-gray-600 text-xs font-bold">✕</button>
-                </div>
-
-                <ul class="space-y-2">
-                    <li>
-                        <a x-ref="chatFirstLink" href="https://m.me/petcarebysteven" target="_blank" rel="noopener noreferrer" class="w-full flex items-center gap-3 p-2.5 rounded-2xl bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-blue-900 dark:text-blue-100 border border-blue-200 dark:border-blue-800 transition text-xs font-bold">
-                            <svg class="w-5 h-5 fill-current text-blue-600" viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M12 2C6.477 2 2 6.145 2 11.258c0 2.91 1.45 5.515 3.717 7.185V22l3.391-1.862c.928.257 1.91.396 2.892.396 5.523 0 10-4.145 10-9.258C22 6.145 17.523 2 12 2zm1.066 12.434l-2.562-2.733-5.003 2.733 5.503-5.84 2.625 2.733 4.94-2.733-5.503 5.84z"/>
-                            </svg>
-                            <span>Facebook Messenger</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="https://wa.me/15133025418?text=Hi%20Steven,%20I'd%20like%20to%20get%20more%20information%20about%20setting%20up%20a%20booking!" @click="trackEvent('whatsapp_click', { placement: 'chat_menu' })" target="_blank" rel="noopener noreferrer" class="w-full flex items-center gap-3 p-2.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-emerald-900 dark:text-emerald-100 border border-emerald-200 dark:border-emerald-800 transition text-xs font-bold">
-                            <svg class="w-5 h-5 fill-current text-emerald-600" viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/>
-                            </svg>
-                            <span>WhatsApp Chat</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="mailto:support@petcarebysteven.me?subject=Pet%20Sitting%20Inquiry" class="w-full flex items-center gap-3 p-2.5 rounded-xl bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-200 border border-gray-200 dark:border-gray-600 transition text-xs font-bold">
-                            <span class="text-base" aria-hidden="true">✉️</span>
-                            <span>Send Email Message</span>
-                        </a>
-                    </li>
-                </ul>
-            </nav>
-            <div class="h-12 w-12 rounded-full overflow-hidden shadow-lg border-2 border-brand-500">
-                <button x-ref="chatToggle" @click="showChatWidget = !showChatWidget; if (showChatWidget) $nextTick(() => $refs.chatFirstLink.focus())" :aria-expanded="showChatWidget" aria-label="Toggle chat options" class="w-full h-full bg-brand-600 hover:bg-brand-700 text-white flex items-center justify-center transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
-                    <svg x-show="!showChatWidget" class="w-6 h-6 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H5.2L4 17.2V4h16v12z"/>
-                    </svg>
-                    <span x-show="showChatWidget" class="text-lg font-bold" x-cloak>✕</span>
-                </button>
-            </div>
-        </div>
-
         <!-- Footer -->
         <footer class="bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 mt-12 py-8 text-xs text-gray-500 dark:text-gray-300">
             <div class="max-w-5xl mx-auto px-4 space-y-4">
@@ -2784,9 +2891,9 @@
                 <div class="flex flex-col sm:flex-row justify-between items-center gap-3 pt-2 font-medium">
                     <p>© Pet Care by Steven. All rights reserved.</p>
                     <div class="flex space-x-4">
-                        <button @click="currentView = 'home'" class="hover:underline text-brand-600 dark:text-brand-400">Home</button>
-                        <button @click="currentView = 'loyalty'" class="hover:underline text-brand-600 dark:text-brand-400">Paw Points</button>
-                        <button @click="currentView = 'guide'" class="hover:underline text-brand-600 dark:text-brand-400">Trails Guide</button>
+                        <button @click="currentView = 'home'" :aria-current="currentView === 'home' ? 'page' : null" class="hover:underline text-brand-600 dark:text-brand-400">Home</button>
+                        <button @click="currentView = 'loyalty'" :aria-current="currentView === 'loyalty' ? 'page' : null" class="hover:underline text-brand-600 dark:text-brand-400">Paw Points</button>
+                        <button @click="currentView = 'guide'" :aria-current="currentView === 'guide' ? 'page' : null" class="hover:underline text-brand-600 dark:text-brand-400">Trails Guide</button>
                         <a href="privacy.html" target="_blank" class="hover:underline">Privacy Policy</a>
                         <a href="terms.html" target="_blank" class="hover:underline">Terms of Service</a>
                     </div>

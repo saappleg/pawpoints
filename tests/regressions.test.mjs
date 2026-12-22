@@ -253,6 +253,153 @@ test('quick care-plan submissions wait, and a FormSubmit failure leaves the save
   assert.equal(state.care_requests.get(app.carePlanStatus.requestId).details, 'Two walks next week');
 });
 
+test('failed trail comment reads expose an error instead of an empty discussion', async () => {
+  const { app } = await loadPawApp();
+  app.selectedTrail = { id: Symbol('invalid-trail-id') };
+  app.trailComments = [{ id: 'old-comment', message: 'Previous trail comment' }];
+  app.trailCommentsError = 'Old error';
+
+  await app.loadTrailComments();
+
+  assert.equal(app.trailComments.length, 0);
+  assert.equal(app.trailCommentsError, 'Trail comments could not be loaded. Please try again.');
+  assert.equal(app.trailCommentsLoading, false);
+});
+
+test('built-in static trails do not show transient vote changes, while community votes persist', async () => {
+  const alerts = [];
+  const { app, state } = await loadPawApp({
+    alert: message => alerts.push(message),
+    records: {
+      community_guides: {
+        'community-trail': { votes: 0, upvoters: [] }
+      }
+    }
+  });
+  app.user = { uid: 'customer' };
+
+  const staticTrail = app.communityTrails.find(trail => trail.id === '1');
+  const originalVotes = staticTrail.votes;
+  await app.upvoteTrail(staticTrail.id);
+
+  assert.equal(staticTrail.votes, originalVotes);
+  assert.deepEqual([...staticTrail.upvoters], []);
+  assert.match(alerts[0], /Voting is not available for this trail yet/i);
+
+  const communityTrail = { id: 'community-trail', votes: 0, upvoters: [] };
+  app.communityTrails.push(communityTrail);
+  await app.upvoteTrail(communityTrail.id);
+
+  assert.equal(communityTrail.votes, 1);
+  assert.deepEqual([...communityTrail.upvoters], ['customer']);
+  assert.equal(state.community_guides.get('community-trail').votes, 1);
+  assert.deepEqual([...state.community_guides.get('community-trail').upvoters], ['customer']);
+});
+
+test('trail discussion opens without an outside-click collision and static voting is disabled in the UI', async () => {
+  const html = await readFile(path.join(projectRoot, 'index.html'), 'utf8');
+  const discussionButton = html.match(/<button\b[^>]*@click\.stop="openTrailComments\(trail\)"[^>]*>/);
+  const voteButton = html.match(/<button\b[^>]*@click\.stop="upvoteTrail\(trail\.id\)"[^>]*>/);
+
+  assert.ok(discussionButton, 'trail discussion click must not reach the modal outside-click handler');
+  assert.ok(voteButton, 'trail upvote button should remain available for submitted trails');
+  assert.match(voteButton[0], /:disabled="trail\.isStatic"/);
+  assert.match(voteButton[0], /:aria-label="trail\.isStatic \? 'Voting unavailable for this trail'/);
+});
+
+test('empty trail guide gives a useful status and points to the existing submit action', async () => {
+  const html = await readFile(path.join(projectRoot, 'index.html'), 'utf8');
+  const emptyTrailState = html.match(/<p\b[^>]*x-show="communityTrails\.length === 0"[^>]*>([\s\S]*?)<\/p>/);
+
+  assert.ok(emptyTrailState, 'trail guide should explain when no community trails are listed');
+  assert.match(emptyTrailState[0], /role="status"/);
+  assert.match(emptyTrailState[1], /Submit a Trail/);
+});
+
+test('account activity and notification preferences mount only for verified clients', async () => {
+  const html = await readFile(path.join(projectRoot, 'index.html'), 'utf8');
+
+  assert.match(html, /<template x-if="user && isVerified">\s*<section x-data="[\s\S]*?aria-labelledby="points-history-title"/);
+  assert.match(html, /<template x-if="user && isVerified">\s*<section aria-labelledby="notification-preferences-title"/);
+});
+
+test('PWA install prompt stays in page flow so it cannot cover mobile controls', async () => {
+  const html = await readFile(path.join(projectRoot, 'index.html'), 'utf8');
+  const installPrompt = html.match(/<aside\b[^>]*aria-label="Install app prompt"[^>]*>/);
+
+  assert.ok(installPrompt, 'install prompt should remain available');
+  assert.doesNotMatch(installPrompt[0], /\bfixed\b/);
+  assert.match(html, /\.install-prompt\s*\{\s*margin:\s*0 auto/);
+});
+
+test('mobile chat launcher sits in the header and keeps its accessible toggle', async () => {
+  const html = await readFile(path.join(projectRoot, 'index.html'), 'utf8');
+  const headerActionsStart = html.indexOf('<div class="header-actions flex items-center gap-2">');
+  const mobileNavigationStart = html.indexOf('<div class="flex md:hidden border-t', headerActionsStart);
+  const headerActions = html.slice(headerActionsStart, mobileNavigationStart);
+  const chatToggle = html.match(/<button x-ref="chatToggle"[\s\S]*?aria-label="Toggle chat options"[^>]*>/);
+
+  assert.ok(headerActionsStart >= 0, 'header actions must remain present');
+  assert.ok(mobileNavigationStart > headerActionsStart, 'mobile navigation must follow header actions');
+  assert.match(headerActions, /class="chat-widget-shell/);
+  assert.match(headerActions, /@click\.stop/);
+  assert.ok(chatToggle, 'chat toggle must remain present');
+  assert.match(chatToggle[0], /aria-label="Toggle chat options"/);
+  assert.match(chatToggle[0], /:aria-expanded="showChatWidget"/);
+  assert.match(html, /\.chat-widget-menu\s*\{\s*position:\s*absolute/);
+});
+
+test('home logo link gets its accessible name from visible text', async () => {
+  const html = await readFile(path.join(projectRoot, 'index.html'), 'utf8');
+  const homeLink = html.match(/<a href="\/" @click\.prevent="currentView = 'home'"[\s\S]*?<\/a>/);
+
+  assert.ok(homeLink, 'home logo link must remain present');
+  assert.doesNotMatch(homeLink[0], /\baria-label=/);
+  assert.match(homeLink[0], /<img[^>]*alt=""/);
+  assert.match(homeLink[0], /<h1[^>]*>Pet Care by Steven<\/h1>/);
+  assert.match(homeLink[0], /<p[^>]*>Professional Pet Sitting & Dog Walking<\/p>/);
+});
+
+test('auth actions expose and clear busy state, and show friendly errors', async () => {
+  const { app } = await loadPawApp();
+  app.authForm = { name: '', email: 'customer@example.com', password: 'password', refCode: '' };
+
+  const pendingAuth = app.handleAuth();
+  assert.equal(app.authSubmitting, true);
+  const duplicateAuth = app.handleAuth();
+  await duplicateAuth;
+  assert.equal(app.authSubmitting, true);
+  await pendingAuth;
+  assert.equal(app.authSubmitting, false);
+  assert.equal(app.authError, 'We could not sign you in. Check your email and password, then try again.');
+
+  app.authMode = 'signup';
+  const pendingSignup = app.handleAuth();
+  app.authMode = 'login';
+  await pendingSignup;
+  assert.equal(app.authError, 'We could not create your account. Check your details and try again.');
+
+  const pendingGoogleAuth = app.handleGoogleAuth();
+  await pendingGoogleAuth;
+  assert.equal(app.authSubmitting, false);
+  assert.equal(app.authError, 'Google sign-in could not be completed. Please try again.');
+
+  const pendingPasswordReset = app.handleForgotPassword();
+  assert.equal(app.authSubmitting, true);
+  await pendingPasswordReset;
+  assert.equal(app.authSubmitting, false);
+  assert.match(app.authSuccess, /password reset link sent/i);
+
+  assert.equal(
+    app.getAuthErrorMessage({ code: 'auth/invalid-credential', message: 'Firebase: auth/invalid-credential' }),
+    'Your email or password is incorrect. Check your details or reset your password.'
+  );
+  assert.equal(
+    app.getAuthErrorMessage({ code: 'auth/popup-closed-by-user' }, 'google'),
+    'Google sign-in was closed before it finished. Try again when you are ready.'
+  );
+});
+
 test('care-plan requests accept Firestore length boundaries', async () => {
   const { app, state } = await loadPawApp({
     fetch: async () => ({ ok: true, json: async () => ({ success: true }) })

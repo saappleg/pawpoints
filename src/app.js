@@ -377,6 +377,7 @@ function pawApp() {
         authMode: 'login',
         authError: '',
         authSuccess: '',
+        authSubmitting: false,
         authForm: { name: '', email: '', password: '', refCode: '' },
         profileForm: { name: '', email: '', phone: '', address: '', photoUrl: '' },
         profilePhotoFailed: false,
@@ -412,6 +413,7 @@ function pawApp() {
         selectedTrail: null,
         trailComments: [],
         trailCommentsLoading: false,
+        trailCommentsError: '',
         trailCommentText: '',
         showTrailReportModal: false,
         trailReportForm: { reason: '', details: '' },
@@ -1184,6 +1186,7 @@ function pawApp() {
         async loadTrailComments() {
             if (!this.selectedTrail) return;
             this.trailCommentsLoading = true;
+            this.trailCommentsError = '';
             try {
                 const snapshot = await db.collection('community_guides').doc(this.selectedTrail.id)
                     .collection('comments').orderBy('createdAt', 'asc').get();
@@ -1191,6 +1194,7 @@ function pawApp() {
             } catch (err) {
                 console.warn('Unable to load trail comments:', err);
                 this.trailComments = [];
+                this.trailCommentsError = 'Trail comments could not be loaded. Please try again.';
             } finally {
                 this.trailCommentsLoading = false;
             }
@@ -1231,28 +1235,17 @@ function pawApp() {
         },
 
         async upvoteTrail(trailId) {
+            const trail = this.communityTrails.find(item => item.id === trailId);
+            if (trail?.isStatic) {
+                alert('Voting is not available for this trail yet.');
+                return;
+            }
             if (!this.user) {
                 alert('Please log in to upvote trails.');
                 return;
             }
             const uid = this.user.uid;
             try {
-                if (trailId === '1' || trailId === '2') {
-                    const idx = this.communityTrails.findIndex(t => t.id === trailId);
-                    if (idx > -1) {
-                        const currentVoters = this.communityTrails[idx].upvoters || [];
-                        let upvoters;
-                        if (currentVoters.includes(uid)) {
-                            upvoters = currentVoters.filter(voterUid => voterUid !== uid);
-                        } else {
-                            upvoters = [...currentVoters, uid];
-                        }
-                        this.communityTrails[idx].upvoters = upvoters;
-                        this.communityTrails[idx].votes = upvoters.length;
-                    }
-                    return;
-                }
-
                 const trailRef = doc(db.instance, 'community_guides', trailId);
                 const vote = await runTransaction(db.instance, async (transaction) => {
                     const snapshot = await transaction.get(trailRef);
@@ -2093,13 +2086,38 @@ function pawApp() {
             document.body.removeChild(link);
         },
 
-        async handleGoogleAuth() {
-            this.authError = '';
-            const submittedReferralCode = this.authForm.refCode;
-            const provider = new firebase.auth.GoogleAuthProvider();
-            provider.setCustomParameters({ prompt: 'select_account' });
+        getAuthErrorMessage(error, flow = 'sign-in') {
+            const code = typeof error?.code === 'string' ? error.code : '';
+            const messages = {
+                'auth/email-already-in-use': 'An account already exists for this email. Log in or reset your password.',
+                'auth/invalid-email': 'Enter a valid email address.',
+                'auth/invalid-credential': 'Your email or password is incorrect. Check your details or reset your password.',
+                'auth/user-not-found': 'We could not find an account with that email. Check the address or create an account.',
+                'auth/wrong-password': 'Your email or password is incorrect. Check your details or reset your password.',
+                'auth/user-disabled': 'This account is disabled. Contact Steven for help.',
+                'auth/weak-password': 'Choose a stronger password and try again.',
+                'auth/too-many-requests': 'Too many attempts. Wait a few minutes before trying again.',
+                'auth/network-request-failed': 'Connection problem. Check your internet connection and try again.',
+                'auth/operation-not-allowed': 'This sign-in option is unavailable right now. Contact Steven for help.',
+                'auth/popup-closed-by-user': 'Google sign-in was closed before it finished. Try again when you are ready.',
+                'auth/popup-blocked': 'Your browser blocked the Google sign-in window. Allow pop-ups for this site, then try again.',
+                'auth/cancelled-popup-request': 'A Google sign-in is already in progress. Finish that window or try again.'
+            };
+            if (messages[code]) return messages[code];
+            if (flow === 'signup') return 'We could not create your account. Check your details and try again.';
+            if (flow === 'password-reset') return 'We could not send a password reset email. Check the address and try again.';
+            if (flow === 'google') return 'Google sign-in could not be completed. Please try again.';
+            return 'We could not sign you in. Check your email and password, then try again.';
+        },
 
+        async handleGoogleAuth() {
+            if (this.authSubmitting) return;
+            this.authSubmitting = true;
             try {
+                this.authError = '';
+                const submittedReferralCode = this.authForm.refCode;
+                const provider = new firebase.auth.GoogleAuthProvider();
+                provider.setCustomParameters({ prompt: 'select_account' });
                 const res = await auth.signInWithPopup(provider);
                 this.setActiveUser(res.user);
                 const isGoogleUser = res.user.providerData.some(p => p.providerId === 'google.com');
@@ -2177,16 +2195,20 @@ function pawApp() {
                 await this.fetchUserData(res.user.uid);
                 this.currentView = 'loyalty';
             } catch (err) {
-                this.authError = err.message;
+                this.authError = this.getAuthErrorMessage(err, 'google');
+            } finally {
+                this.authSubmitting = false;
             }
         },
 
         async handleAuth() {
-            this.authError = '';
-            this.authSuccess = '';
-            const submittedAuthForm = { ...this.authForm };
+            if (this.authSubmitting) return;
             const submittedAuthMode = this.authMode;
+            const submittedAuthForm = { ...this.authForm };
+            this.authSubmitting = true;
             try {
+                this.authError = '';
+                this.authSuccess = '';
                 if (submittedAuthMode === 'signup') {
                     const res = await auth.createUserWithEmailAndPassword(submittedAuthForm.email, submittedAuthForm.password);
                     await res.user.sendEmailVerification();
@@ -2269,7 +2291,9 @@ function pawApp() {
                     this.authForm = { name: '', email: submittedAuthForm.email, password: '', refCode: '' };
                 }
             } catch (err) {
-                this.authError = err.message;
+                this.authError = this.getAuthErrorMessage(err, submittedAuthMode === 'signup' ? 'signup' : 'sign-in');
+            } finally {
+                this.authSubmitting = false;
             }
         },
 
@@ -2304,6 +2328,7 @@ function pawApp() {
         },
 
         async handleForgotPassword() {
+            if (this.authSubmitting) return;
             this.authError = '';
             this.authSuccess = '';
             if (!this.authForm.email) {
@@ -2311,11 +2336,14 @@ function pawApp() {
                 return;
             }
 
+            this.authSubmitting = true;
             try {
                 await auth.sendPasswordResetEmail(this.authForm.email);
                 this.authSuccess = 'Password reset link sent! Check your email inbox.';
             } catch (err) {
-                this.authError = err.message;
+                this.authError = this.getAuthErrorMessage(err, 'password-reset');
+            } finally {
+                this.authSubmitting = false;
             }
         },
 
