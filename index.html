@@ -901,7 +901,7 @@
                             <label for="care-plan-details" class="mb-1 block text-sm font-semibold text-gray-700 dark:text-gray-200">Pet care request details</label>
                             <textarea id="care-plan-details" x-model.trim="carePlanForm.details" required minlength="8" maxlength="2000" rows="4" placeholder="Tell us about your pets, needed services, and preferred timeline" class="w-full px-4 py-3.5 rounded-2xl border border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-sm outline-none focus:ring-2 focus:ring-brand-500"></textarea>
                         </div>
-                        <input type="text" x-model="carePlanForm.honey" tabindex="-1" autocomplete="off" aria-hidden="true" class="hidden">
+                        <input id="care-plan-honeypot" name="honey" type="text" x-model="carePlanForm.honey" tabindex="-1" autocomplete="off" aria-hidden="true" class="hidden">
                         <div x-show="carePlanStatus.success" x-cloak class="md:col-span-2 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 rounded-2xl p-5 text-left space-y-2" aria-live="polite">
                             <p class="font-extrabold text-emerald-950 dark:text-emerald-100">✓ Your care-plan request is received.</p>
                             <p class="text-xs text-emerald-900 dark:text-emerald-200 leading-relaxed">Steven will review your pet’s needs and preferred timeline, then follow up with care options within one business day—usually much sooner.</p>

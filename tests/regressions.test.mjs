@@ -467,6 +467,18 @@ test('care-plan form exposes the matching browser length limits', async () => {
   assert.match(formMarkup, /x-model\.trim="carePlanForm\.details"[^>]*minlength="8"[^>]*maxlength="2000"/);
 });
 
+test('care-plan honeypot has stable field attributes and stays hidden from assistive tech', async () => {
+  const html = await readFile(path.join(projectRoot, 'index.html'), 'utf8');
+  const honeypot = html.match(/<input\b(?=[^>]*\bid="care-plan-honeypot")[^>]*>/)?.[0];
+
+  assert.ok(honeypot);
+  assert.match(honeypot, /\bname="honey"/);
+  assert.match(honeypot, /\bx-model="carePlanForm\.honey"/);
+  assert.match(honeypot, /\btabindex="-1"/);
+  assert.match(honeypot, /\baria-hidden="true"/);
+  assert.match(honeypot, /\bclass="hidden"/);
+});
+
 test('quote estimator controls have associated visible labels and stable field names', async () => {
   const html = await readFile(path.join(projectRoot, 'index.html'), 'utf8');
 
